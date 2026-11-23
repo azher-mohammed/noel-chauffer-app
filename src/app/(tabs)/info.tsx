@@ -50,7 +50,7 @@ const FAQS = [
   {
     question: 'What if I left something in the car?',
     answer:
-      'Please email support@noelchauffer.com with your pickup date and time, and the team will help you get it back.',
+      'Please email info@noelchauffer.com with your pickup date and time, and the team will help you get it back.',
   },
 ];
 
@@ -116,8 +116,8 @@ export default function InfoScreen() {
         For help with a booking, a lost item, or anything else, email us. The team replies within
         24 hours. For a booked ride, please mention your pickup date and time.
       </Text>
-      <TouchableOpacity onPress={() => void Linking.openURL('mailto:support@noelchauffer.com')}>
-        <Text style={infoStyles.email}>support@noelchauffer.com</Text>
+      <TouchableOpacity onPress={() => void Linking.openURL('mailto:info@noelchauffer.com')}>
+        <Text style={infoStyles.email}>info@noelchauffer.com</Text>
       </TouchableOpacity>
     </ScrollView>
   );
