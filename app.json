@@ -17,7 +17,10 @@
     "ios": {
       "buildNumber": "1",
       "bundleIdentifier": "com.noelchauffer.customer",
-      "supportsTablet": true
+      "supportsTablet": true,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "name": "Noel Chauffer",
     "orientation": "portrait",
@@ -39,6 +42,17 @@
     "version": "1.0.0",
     "web": {
       "favicon": "./assets/favicon.png"
-    }
+    },
+    "extra": {
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "2a16ead2-0731-4c0b-8e9e-515dde9f69c9"
+      }
+    },
+    "owner": "azher-mohammed"
   }
 }
