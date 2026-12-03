@@ -80,7 +80,7 @@ export function DateField({ label, value, placeholder, onChange, dark }: PickerF
         </Text>
       </TouchableOpacity>
       {show ? (
-        <View>
+        <View style={pickerStyles.pickerBox}>
           <DateTimePicker
             value={parseDate(value) ?? new Date()}
             mode="date"
@@ -90,7 +90,7 @@ export function DateField({ label, value, placeholder, onChange, dark }: PickerF
           />
           {Platform.OS === 'ios' ? (
             <TouchableOpacity style={pickerStyles.done} onPress={() => setShow(false)}>
-              <Text style={[pickerStyles.doneText, dark && pickerStyles.doneTextDark]}>Done</Text>
+              <Text style={pickerStyles.doneText}>Done</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -136,7 +136,7 @@ export function TimeField({ label, value, placeholder, onChange, dark }: PickerF
         </Text>
       </TouchableOpacity>
       {show ? (
-        <View>
+        <View style={pickerStyles.pickerBox}>
           <DateTimePicker
             value={parseTime(value) ?? defaultTime()}
             mode="time"
@@ -145,7 +145,7 @@ export function TimeField({ label, value, placeholder, onChange, dark }: PickerF
           />
           {Platform.OS === 'ios' ? (
             <TouchableOpacity style={pickerStyles.done} onPress={() => setShow(false)}>
-              <Text style={[pickerStyles.doneText, dark && pickerStyles.doneTextDark]}>Done</Text>
+              <Text style={pickerStyles.doneText}>Done</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -155,6 +155,17 @@ export function TimeField({ label, value, placeholder, onChange, dark }: PickerF
 }
 
 const pickerStyles = StyleSheet.create({
+  // The iOS spinner wheels render black text on a transparent background,
+  // so inside the dark booking card they were invisible (black on dark).
+  // Give the opened picker a white box so the wheels are always readable.
+  pickerBox: {
+    backgroundColor: colors.white,
+    borderRadius: 10,
+    marginTop: 8,
+    paddingHorizontal: 4,
+    paddingVertical: 4,
+    overflow: 'hidden',
+  },
   value: {
     fontSize: 16,
     color: colors.ink,
@@ -180,8 +191,5 @@ const pickerStyles = StyleSheet.create({
     color: colors.black,
     fontWeight: '600',
     fontSize: 15,
-  },
-  doneTextDark: {
-    color: colors.white,
   },
 });
