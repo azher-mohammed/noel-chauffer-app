@@ -5,7 +5,7 @@ on:
 
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: macos-15-intel  # Intel pool: arm64 macos-15 failed 6x on runner capacity (owner approved 2026-12-03)
     steps:
       - uses: actions/checkout@v4
 
