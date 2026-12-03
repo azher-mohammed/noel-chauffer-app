@@ -1,0 +1,103 @@
+name: iOS Build (Customer)
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Patch expo-modules-jsi for Swift 6.2
+        run: |
+          perl -i -pe 's/("-enable-library-evolution",)/$1\n          "-warn-concurrency",/' node_modules/expo-modules-jsi/apple/Package.swift
+          perl -i -pe 's/try encode\(JavaScriptValue\.Slot\(slot\), runtime\)/try encode(JavaScriptValue.Slot(UnsafeMutablePointer<facebook.jsi.Value>(bitPattern: slotAddress)!), runtime)/' node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+          perl -i -pe 's/^(\s*)try runtime\._withUnsafeGuaranteedRef \{ runtime in$/$1let slotAddress = Int(bitPattern: slot)\n$1try runtime._withUnsafeGuaranteedRef { runtime in/' node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+          grep -n 'warn-concurrency\|slotAddress' node_modules/expo-modules-jsi/apple/Package.swift node_modules/expo-modules-jsi/apple/Sources/ExpoModulesJSI/Runtime/Values/JavaScriptObject.swift
+
+      - name: Prebuild iOS
+        run: npx expo prebuild --platform ios
+        env:
+          CI: 1
+
+      - name: Decode ASC API key
+        run: |
+          echo "ASC_KEY<<EOF" >> $GITHUB_ENV
+          echo "${{ secrets.ASC_API_PRIVATE_KEY_BASE64 }}" | base64 -d >> $GITHUB_ENV
+          echo "" >> $GITHUB_ENV
+          echo "EOF" >> $GITHUB_ENV
+
+      - name: Install signing (certificate + profile)
+        env:
+          P12_BASE64: ${{ secrets.IOS_DIST_P12_BASE64 }}
+          P12_PASSWORD: ${{ secrets.IOS_DIST_P12_PASSWORD }}
+          PROFILE_BASE64: ${{ secrets.IOS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -e
+          KEYCHAIN_PASSWORD="actions"
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          security create-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          security set-keychain-settings -lut 21600 "$KEYCHAIN_PATH"
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          echo "$P12_BASE64" | base64 -d > $RUNNER_TEMP/dist.p12
+          security import $RUNNER_TEMP/dist.p12 -k "$KEYCHAIN_PATH" -P "$P12_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$KEYCHAIN_PASSWORD" "$KEYCHAIN_PATH"
+          mkdir -p ~/Library/MobileDevice/Provisioning\ Profiles
+          echo "$PROFILE_BASE64" | base64 -d > ~/Library/MobileDevice/Provisioning\ Profiles/customer.mobileprovision
+          security list-keychains -d user -s "$KEYCHAIN_PATH"
+
+      - name: Select Xcode 26
+        run: |
+          sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
+          xcodebuild -version
+          swift --version
+      - name: Archive
+        run: |
+          xcodebuild -workspace ios/NoelChauffer.xcworkspace \
+            -scheme NoelChauffer \
+            -configuration Release \
+            -archivePath build/NoelChauffer.xcarchive \
+            CODE_SIGN_STYLE=Manual \
+            DEVELOPMENT_TEAM=GY576SF6Z2 \
+            PROVISIONING_PROFILE=7268b7eb-ea33-4902-8ac7-ca4df7e8e3a9 \
+            CODE_SIGN_IDENTITY="iPhone Distribution" \
+            SWIFT_VERSION=5.0 \
+            archive
+
+      - name: Export IPA
+        run: |
+          cat > $RUNNER_TEMP/ExportOptions.plist <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>teamID</key><string>GY576SF6Z2</string>
+            <key>provisioningProfiles</key>
+            <dict>
+              <key>com.noelchauffer.customer</key><string>Noel Chauffer Customer App Store GH</string>
+            </dict>
+          </dict>
+          </plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath build/NoelChauffer.xcarchive \
+            -exportOptionsPlist $RUNNER_TEMP/ExportOptions.plist \
+            -exportPath build/ipa
+
+      - name: Upload to TestFlight
+        uses: apple-actions/upload-testflight-build@v1
+        with:
+          app-path: build/ipa/NoelChauffer.ipa
+          issuer-id: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
+          api-key-id: ${{ secrets.ASC_API_KEY_ID }}
+          api-private-key: ${{ env.ASC_KEY }}
