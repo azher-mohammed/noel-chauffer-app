@@ -17,7 +17,10 @@ export default function TabsLayout() {
         tabBarInactiveTintColor: '#6b6b6b',
         tabBarLabelStyle: { fontSize: 13, fontWeight: '600' },
       }}>
-      <Tabs.Screen name="book" options={{ title: 'Noel Chauffer', tabBarLabel: 'Book' }} />
+      <Tabs.Screen
+        name="book"
+        options={{ title: 'Noel Chauffer', tabBarLabel: 'Book', headerShown: false }}
+      />
       <Tabs.Screen name="rides" options={{ title: 'My rides', tabBarLabel: 'My Rides' }} />
       <Tabs.Screen name="info" options={{ title: 'About Noel Chauffer', tabBarLabel: 'Info' }} />
     </Tabs>

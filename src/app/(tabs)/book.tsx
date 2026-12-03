@@ -1,9 +1,15 @@
 /**
- * Booking form — mirrors the website's booking form (static/index.html
- * + static/js/customer.js) field for field:
- * name, phone, email, ride type, pickup + drop-off with suggestions
- * below the field, date, time, passengers, hours (hourly only), and
- * referral code. NO map and NO pin-drop inside the form.
+ * Booking form — looks like the website's front page (static/index.html
+ * + static/css/customer.css): the same airport.jpg hero photo with the
+ * "Noel Chauffeur" wordmark, the blue One way / By the hour pill on the
+ * photo, and the dark booking card overlapping the hero with the same
+ * fields and the blue pill "View options" button. The airport section
+ * below the card uses the website's own copy.
+ *
+ * Logic is unchanged and still mirrors the website's booking form field
+ * for field: name, phone, email, ride type, pickup + drop-off with
+ * suggestions below the field, date, time, passengers, hours (hourly
+ * only), and referral code. NO map and NO pin-drop inside the form.
  *
  * "View options" validates, then: airport trips with an unresolved
  * flight step go to the separate flight-number screen; every other
@@ -13,7 +19,7 @@
 
 import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
 import { createBooking } from '../../api/client';
 import { ApiError, CreateBookingPayload, PlaceSuggestion, RideType } from '../../api/types';
@@ -159,65 +165,50 @@ export default function BookScreen() {
     }
   }
 
+  // Website hero: airport.jpg at center 65%/cover — shift the crop window
+  // right so the chauffeur (right side of the photo) stays visible.
+  const { width: screenWidth } = useWindowDimensions();
+  const heroImgWidth = (HERO_IMG_W / HERO_IMG_H) * HERO_HEIGHT;
+  const heroOffset = -Math.max(0, heroImgWidth - screenWidth) * 0.65;
+
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-      <View style={formStyles.topStrip}>
-        <Text style={formStyles.topStripText}>Luxury Chauffeur Rides Across USA</Text>
-      </View>
-      <Text style={[styles.heroTitle, { marginTop: 20 }]}>Leave the driving to us.</Text>
-      <Text style={styles.heroSub}>
-        A professional chauffeur, a premium car, and an on-time pickup — anywhere in the USA.
-      </Text>
-
-      <Text style={[styles.cardTitle, { marginTop: 24 }]}>Book your ride</Text>
-      <Text style={styles.sub}>
-        Tell us where you are going. You will choose your class, see your total, pay by card, and
-        then your chauffeur will be assigned.
-      </Text>
-
-      <Field label="Your name" value={name} onChangeText={setName} placeholder="Full name" autoCapitalize="words" />
-      <Field
-        label="Phone number"
-        value={phone}
-        onChangeText={setPhone}
-        placeholder="Phone number"
-        keyboardType="phone-pad"
-        autoCapitalize="none"
-      />
-      <Field
-        label="Email"
-        value={email}
-        onChangeText={setEmail}
-        placeholder="Email address"
-        keyboardType="email-address"
-        autoCapitalize="none"
-        autoCorrect={false}
-      />
-
-      <Text style={styles.fieldLabel}>Ride type</Text>
-      <View style={formStyles.toggleRow}>
-        <TouchableOpacity
-          style={[formStyles.toggle, rideType === 'one_way' && formStyles.toggleSelected]}
-          onPress={() => setRideType('one_way')}
-          accessibilityRole="button">
-          <Text style={[formStyles.toggleText, rideType === 'one_way' && formStyles.toggleTextSelected]}>
-            One-way ride
+    <ScrollView style={styles.screen} contentContainerStyle={heroStyles.scrollContent} keyboardShouldPersistTaps="handled">
+      <View style={heroStyles.hero}>
+        <Image
+          source={require('../../assets/hero-airport.jpg')}
+          style={[heroStyles.heroImage, { width: heroImgWidth, left: heroOffset }]}
+          accessibilityIgnoresInvertColors
+        />
+        <View style={heroStyles.heroOverlay} />
+        <View style={heroStyles.wordmarkRow}>
+          <Text style={heroStyles.wordmark}>
+            Noel <Text style={heroStyles.wordmarkGold}>Chauffeur</Text>
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={[formStyles.toggle, rideType === 'hourly' && formStyles.toggleSelected]}
-          onPress={() => setRideType('hourly')}
-          accessibilityRole="button">
-          <Text style={[formStyles.toggleText, rideType === 'hourly' && formStyles.toggleTextSelected]}>
-            By the hour
-          </Text>
-        </TouchableOpacity>
+        </View>
+        <View style={heroStyles.tabsWrap}>
+          <View style={heroStyles.rideTabs}>
+            <TouchableOpacity
+              style={[heroStyles.rideTab, rideType === 'one_way' && heroStyles.rideTabActive]}
+              onPress={() => setRideType('one_way')}
+              accessibilityRole="button">
+              <Text style={heroStyles.rideTabText}>One way</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[heroStyles.rideTab, rideType === 'hourly' && heroStyles.rideTabActive]}
+              onPress={() => setRideType('hourly')}
+              accessibilityRole="button">
+              <Text style={heroStyles.rideTabText}>By the hour</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
       </View>
 
+      <View style={heroStyles.card}>
       <PlaceField
-        label="Pickup address"
+        dark
+        label="PICKUP ADDRESS"
         value={pickup}
-        placeholder="Street address or airport"
+        placeholder="Where from?"
         onChangeText={setPickup}
         onPick={(place) => {
           setPickup(place.display_name);
@@ -227,9 +218,10 @@ export default function BookScreen() {
       />
       {rideType === 'one_way' ? (
         <PlaceField
-          label="Drop-off address"
+          dark
+          label="DROP-OFF ADDRESS"
           value={dropoff}
-          placeholder="Street address or airport"
+          placeholder="Where to?"
           onChangeText={setDropoff}
           onPick={(place) => {
             setDropoff(place.display_name);
@@ -239,26 +231,47 @@ export default function BookScreen() {
         />
       ) : null}
 
+      <DateField dark label="DATE" value={date} placeholder="Select a date" onChange={setDate} />
+      <TimeField dark label="PICKUP TIME" value={time} placeholder="Select a time" onChange={setTime} />
+
+      <Field dark label="YOUR NAME" value={name} onChangeText={setName} placeholder="Full name" autoCapitalize="words" />
       <View style={styles.row}>
         <View style={styles.half}>
-          <DateField label="Date" value={date} placeholder="Select date" onChange={setDate} />
+          <Field
+            dark
+            label="PHONE NUMBER"
+            value={phone}
+            onChangeText={setPhone}
+            placeholder="Your phone number"
+            keyboardType="phone-pad"
+            autoCapitalize="none"
+          />
         </View>
         <View style={styles.half}>
-          <TimeField label="Time" value={time} placeholder="Select time" onChange={setTime} />
+          <Field
+            dark
+            label="EMAIL"
+            value={email}
+            onChangeText={setEmail}
+            placeholder="you@example.com"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
         </View>
       </View>
 
       <View style={styles.row}>
         <View style={styles.half}>
-          <Text style={styles.fieldLabel}>Passengers</Text>
-          <View style={formStyles.chipRow}>
+          <Text style={styles.darkLabel}>PASSENGERS</Text>
+          <View style={heroStyles.chipRow}>
             {PASSENGER_OPTIONS.map((option) => (
               <TouchableOpacity
                 key={option}
-                style={[formStyles.chip, passengers === option && formStyles.chipSelected]}
+                style={[heroStyles.chip, passengers === option && heroStyles.chipSelected]}
                 onPress={() => setPassengers(option)}
                 accessibilityRole="button">
-                <Text style={[formStyles.chipText, passengers === option && formStyles.chipTextSelected]}>
+                <Text style={[heroStyles.chipText, passengers === option && heroStyles.chipTextSelected]}>
                   {option}
                 </Text>
               </TouchableOpacity>
@@ -268,7 +281,8 @@ export default function BookScreen() {
         {rideType === 'hourly' ? (
           <View style={styles.half}>
             <Field
-              label="Hours"
+              dark
+              label="HOURS"
               value={hours}
               onChangeText={setHours}
               placeholder="2"
@@ -279,7 +293,8 @@ export default function BookScreen() {
       </View>
 
       <Field
-        label="Referral code (optional)"
+        dark
+        label="REFERRAL CODE (OPTIONAL)"
         value={referralCode}
         onChangeText={setReferralCode}
         placeholder="Referral code"
@@ -288,56 +303,122 @@ export default function BookScreen() {
         hint="If someone referred you, enter their code here."
       />
 
-      <PrimaryButton title={submitting ? 'Sending your request…' : 'View options'} onPress={() => void submit()} loading={submitting} disabled={submitting} />
-      <ErrorText message={error} />
+      <PrimaryButton
+        variant="blue"
+        title={submitting ? 'Sending your request…' : 'View options'}
+        onPress={() => void submit()}
+        loading={submitting}
+        disabled={submitting}
+      />
+      <ErrorText message={error} dark />
 
-      <Text style={styles.noteText}>
+      <Text style={heroStyles.cardNote}>
         After you tap View options, choose your class — Business Class or Business SUV — and you
         will see one single total for the ride, then pay by card. Your chauffeur is assigned right
         after payment, and the chauffeur&apos;s details are sent to your phone and email.
       </Text>
+      </View>
+
+      <View style={heroStyles.below}>
+        <Text style={heroStyles.eyebrow}>AIRPORT TRANSFERS</Text>
+        <Text style={heroStyles.belowTitle}>Airport pickups, without the rush.</Text>
+        <Text style={heroStyles.belowBody}>
+          Add your flight number when you book, and your chauffeur will meet you at the right
+          terminal at JFK, LaGuardia or Newark. Airport pickups include 60 minutes of free
+          waiting time, so a slow baggage line never becomes a worry.
+        </Text>
+      </View>
     </ScrollView>
   );
 }
 
-const formStyles = StyleSheet.create({
-  topStrip: {
+const HERO_HEIGHT = 340;
+const HERO_IMG_W = 1600;
+const HERO_IMG_H = 900;
+
+const heroStyles = StyleSheet.create({
+  scrollContent: {
+    paddingBottom: 40,
+  },
+  hero: {
+    height: HERO_HEIGHT,
+    overflow: 'hidden',
     backgroundColor: colors.black,
-    borderRadius: 3,
-    paddingVertical: 10,
-    paddingHorizontal: 14,
-    alignItems: 'center',
   },
-  topStripText: {
-    color: colors.goldSoft,
-    fontSize: 13,
-    fontWeight: '600',
-    letterSpacing: 0.4,
+  heroImage: {
+    position: 'absolute',
+    top: 0,
+    height: HERO_HEIGHT,
   },
-  toggleRow: {
-    flexDirection: 'row',
-    gap: 10,
-    marginBottom: 14,
+  heroOverlay: {
+    ...StyleSheet.absoluteFill,
+    backgroundColor: 'rgba(11,11,12,0.45)',
   },
-  toggle: {
-    flex: 1,
-    borderWidth: 1,
-    borderColor: colors.fieldBorder,
-    borderRadius: 999,
-    paddingVertical: 10,
-    alignItems: 'center',
+  wordmarkRow: {
+    position: 'absolute',
+    top: 56,
+    left: 20,
+    right: 20,
   },
-  toggleSelected: {
-    backgroundColor: colors.black,
-    borderColor: colors.black,
-  },
-  toggleText: {
-    fontSize: 15,
-    color: colors.ink,
-  },
-  toggleTextSelected: {
+  wordmark: {
+    fontFamily: 'Georgia',
+    fontSize: 26,
+    letterSpacing: 1,
     color: colors.white,
-    fontWeight: '600',
+  },
+  wordmarkGold: {
+    color: colors.gold,
+  },
+  tabsWrap: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 118,
+    alignItems: 'center',
+  },
+  rideTabs: {
+    flexDirection: 'row',
+    gap: 4,
+    padding: 4,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.65)',
+    borderRadius: 999,
+    backgroundColor: 'rgba(0,0,0,0.28)',
+  },
+  rideTab: {
+    paddingVertical: 10,
+    paddingHorizontal: 24,
+    borderRadius: 999,
+    alignItems: 'center',
+  },
+  rideTabActive: {
+    backgroundColor: colors.blue,
+  },
+  rideTabText: {
+    fontSize: 15,
+    color: colors.white,
+  },
+  card: {
+    marginTop: -100,
+    marginHorizontal: 16,
+    backgroundColor: 'rgba(12,12,13,0.88)',
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    borderRadius: 16,
+    paddingVertical: 22,
+    paddingHorizontal: 20,
+    paddingBottom: 18,
+    shadowColor: '#000000',
+    shadowOpacity: 0.35,
+    shadowRadius: 22,
+    shadowOffset: { width: 0, height: 9 },
+    elevation: 8,
+  },
+  cardNote: {
+    color: 'rgba(255,255,255,0.75)',
+    fontSize: 13,
+    marginTop: 10,
+    lineHeight: 18,
   },
   chipRow: {
     flexDirection: 'row',
@@ -347,21 +428,44 @@ const formStyles = StyleSheet.create({
   },
   chip: {
     borderWidth: 1,
-    borderColor: colors.fieldBorder,
+    borderColor: 'rgba(255,255,255,0.5)',
     borderRadius: 999,
     paddingVertical: 8,
     paddingHorizontal: 14,
   },
   chipSelected: {
-    backgroundColor: colors.black,
-    borderColor: colors.black,
+    backgroundColor: colors.blue,
+    borderColor: colors.blue,
   },
   chipText: {
     fontSize: 15,
-    color: colors.ink,
+    color: colors.white,
   },
   chipTextSelected: {
     color: colors.white,
     fontWeight: '600',
+  },
+  below: {
+    paddingHorizontal: 20,
+    paddingTop: 28,
+  },
+  eyebrow: {
+    fontSize: 12,
+    fontWeight: '700',
+    letterSpacing: 1.2,
+    color: colors.gold,
+    marginBottom: 8,
+  },
+  belowTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: colors.ink,
+    lineHeight: 34,
+    marginBottom: 10,
+  },
+  belowBody: {
+    fontSize: 15,
+    color: colors.grey,
+    lineHeight: 21,
   },
 });

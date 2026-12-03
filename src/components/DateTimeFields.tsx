@@ -44,9 +44,11 @@ interface PickerFieldProps {
   value: string;
   placeholder: string;
   onChange: (value: string) => void;
+  /** Dark booking-card styling (website .booking-card fields). */
+  dark?: boolean;
 }
 
-export function DateField({ label, value, placeholder, onChange }: PickerFieldProps) {
+export function DateField({ label, value, placeholder, onChange, dark }: PickerFieldProps) {
   const [show, setShow] = useState(false);
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -59,12 +61,21 @@ export function DateField({ label, value, placeholder, onChange }: PickerFieldPr
 
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={dark ? styles.darkLabel : styles.fieldLabel}>{label}</Text>
       <TouchableOpacity
-        style={styles.input}
+        style={dark ? styles.darkInput : styles.input}
         onPress={() => setShow(true)}
         accessibilityRole="button">
-        <Text style={value ? pickerStyles.value : pickerStyles.placeholder}>
+        <Text
+          style={
+            value
+              ? dark
+                ? pickerStyles.valueDark
+                : pickerStyles.value
+              : dark
+                ? pickerStyles.placeholderDark
+                : pickerStyles.placeholder
+          }>
           {value || placeholder}
         </Text>
       </TouchableOpacity>
@@ -79,7 +90,7 @@ export function DateField({ label, value, placeholder, onChange }: PickerFieldPr
           />
           {Platform.OS === 'ios' ? (
             <TouchableOpacity style={pickerStyles.done} onPress={() => setShow(false)}>
-              <Text style={pickerStyles.doneText}>Done</Text>
+              <Text style={[pickerStyles.doneText, dark && pickerStyles.doneTextDark]}>Done</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -88,7 +99,7 @@ export function DateField({ label, value, placeholder, onChange }: PickerFieldPr
   );
 }
 
-export function TimeField({ label, value, placeholder, onChange }: PickerFieldProps) {
+export function TimeField({ label, value, placeholder, onChange, dark }: PickerFieldProps) {
   const [show, setShow] = useState(false);
 
   function handleChange(event: DateTimePickerEvent, selected?: Date) {
@@ -106,12 +117,21 @@ export function TimeField({ label, value, placeholder, onChange }: PickerFieldPr
 
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={dark ? styles.darkLabel : styles.fieldLabel}>{label}</Text>
       <TouchableOpacity
-        style={styles.input}
+        style={dark ? styles.darkInput : styles.input}
         onPress={() => setShow(true)}
         accessibilityRole="button">
-        <Text style={value ? pickerStyles.value : pickerStyles.placeholder}>
+        <Text
+          style={
+            value
+              ? dark
+                ? pickerStyles.valueDark
+                : pickerStyles.value
+              : dark
+                ? pickerStyles.placeholderDark
+                : pickerStyles.placeholder
+          }>
           {value || placeholder}
         </Text>
       </TouchableOpacity>
@@ -125,7 +145,7 @@ export function TimeField({ label, value, placeholder, onChange }: PickerFieldPr
           />
           {Platform.OS === 'ios' ? (
             <TouchableOpacity style={pickerStyles.done} onPress={() => setShow(false)}>
-              <Text style={pickerStyles.doneText}>Done</Text>
+              <Text style={[pickerStyles.doneText, dark && pickerStyles.doneTextDark]}>Done</Text>
             </TouchableOpacity>
           ) : null}
         </View>
@@ -139,9 +159,17 @@ const pickerStyles = StyleSheet.create({
     fontSize: 16,
     color: colors.ink,
   },
+  valueDark: {
+    fontSize: 16,
+    color: colors.white,
+  },
   placeholder: {
     fontSize: 16,
     color: '#9a9a9a',
+  },
+  placeholderDark: {
+    fontSize: 16,
+    color: '#c6c6c6',
   },
   done: {
     alignSelf: 'flex-end',
@@ -152,5 +180,8 @@ const pickerStyles = StyleSheet.create({
     color: colors.black,
     fontWeight: '600',
     fontSize: 15,
+  },
+  doneTextDark: {
+    color: colors.white,
   },
 });

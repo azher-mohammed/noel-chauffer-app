@@ -24,6 +24,8 @@ interface PlaceFieldProps {
   onPick: (place: PlaceSuggestion) => void;
   onClearStored: () => void;
   testID?: string;
+  /** Dark booking-card styling (website .booking-card fields). */
+  dark?: boolean;
 }
 
 export function PlaceField({
@@ -34,6 +36,7 @@ export function PlaceField({
   onPick,
   onClearStored,
   testID,
+  dark,
 }: PlaceFieldProps) {
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [open, setOpen] = useState(false);
@@ -95,13 +98,13 @@ export function PlaceField({
 
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={dark ? styles.darkLabel : styles.fieldLabel}>{label}</Text>
       <TextInput
         testID={testID}
-        style={styles.input}
+        style={dark ? styles.darkInput : styles.input}
         value={value}
         placeholder={placeholder}
-        placeholderTextColor="#9a9a9a"
+        placeholderTextColor={dark ? '#c6c6c6' : '#9a9a9a'}
         autoCorrect={false}
         autoCapitalize="none"
         returnKeyType="search"

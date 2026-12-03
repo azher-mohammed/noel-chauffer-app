@@ -24,6 +24,7 @@ export const colors = {
   paper: '#f7f5f0',
   sky: '#b9d3f1',
   skySoft: '#eaf2fa',
+  blue: '#0b5fff',
   grey: '#6b6b6b',
   line: '#e6e2d8',
   fieldBorder: '#cfccc2',
@@ -109,6 +110,30 @@ export const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 18,
   },
+  // Dark booking card (website .booking-card): labels in soft white,
+  // inputs transparent with only a bottom border, white text.
+  darkLabel: {
+    fontSize: 12.5,
+    fontWeight: '700',
+    color: 'rgba(255,255,255,0.85)',
+    marginBottom: 2,
+    letterSpacing: 0.6,
+  },
+  darkInput: {
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(255,255,255,0.45)',
+    paddingHorizontal: 2,
+    paddingVertical: 8,
+    fontSize: 16,
+    color: colors.white,
+    backgroundColor: 'transparent',
+  },
+  darkHint: {
+    fontSize: 13,
+    color: 'rgba(255,255,255,0.7)',
+    marginTop: 6,
+    lineHeight: 18,
+  },
   errorText: {
     color: colors.bad,
     fontSize: 14,
@@ -157,6 +182,10 @@ const buttonStyles = StyleSheet.create({
   gold: {
     backgroundColor: colors.gold,
   },
+  blue: {
+    backgroundColor: colors.blue,
+    borderRadius: 999,
+  },
   goldText: {
     color: colors.black,
   },
@@ -204,12 +233,18 @@ interface ButtonProps {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
+  /** 'blue' renders the website's blue pill "View options" button. */
+  variant?: 'default' | 'blue';
 }
 
-export function PrimaryButton({ title, onPress, disabled, loading }: ButtonProps) {
+export function PrimaryButton({ title, onPress, disabled, loading, variant }: ButtonProps) {
   return (
     <TouchableOpacity
-      style={[buttonStyles.primary, (disabled || loading) && buttonStyles.primaryDisabled]}
+      style={[
+        buttonStyles.primary,
+        variant === 'blue' && buttonStyles.blue,
+        (disabled || loading) && buttonStyles.primaryDisabled,
+      ]}
       onPress={onPress}
       disabled={disabled || loading}
       accessibilityRole="button">
@@ -273,26 +308,28 @@ export function TextButton({ title, onPress }: { title: string; onPress: () => v
 interface FieldProps extends Omit<TextInputProps, 'style'> {
   label: string;
   hint?: string;
+  /** Dark booking-card styling (website .booking-card fields). */
+  dark?: boolean;
 }
 
-export function Field({ label, hint, ...inputProps }: FieldProps) {
+export function Field({ label, hint, dark, ...inputProps }: FieldProps) {
   return (
     <View style={styles.field}>
-      <Text style={styles.fieldLabel}>{label}</Text>
+      <Text style={dark ? styles.darkLabel : styles.fieldLabel}>{label}</Text>
       <TextInput
-        style={styles.input}
-        placeholderTextColor="#9a9a9a"
+        style={dark ? styles.darkInput : styles.input}
+        placeholderTextColor={dark ? '#c6c6c6' : '#9a9a9a'}
         {...inputProps}
       />
-      {hint ? <Text style={styles.hint}>{hint}</Text> : null}
+      {hint ? <Text style={dark ? styles.darkHint : styles.hint}>{hint}</Text> : null}
     </View>
   );
 }
 
-export function ErrorText({ message }: { message: string }) {
+export function ErrorText({ message, dark }: { message: string; dark?: boolean }) {
   if (!message) return null;
   return (
-    <Text style={styles.errorText} role="alert">
+    <Text style={[styles.errorText, dark && { color: colors.white }]} role="alert">
       {message}
     </Text>
   );
