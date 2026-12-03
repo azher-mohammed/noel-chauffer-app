@@ -175,7 +175,7 @@ export default function BookScreen() {
     <ScrollView style={styles.screen} contentContainerStyle={heroStyles.scrollContent} keyboardShouldPersistTaps="handled">
       <View style={heroStyles.hero}>
         <Image
-          source={require('../../assets/hero-airport.jpg')}
+          source={require('../../../assets/hero-airport.jpg')}
           style={[heroStyles.heroImage, { width: heroImgWidth, left: heroOffset }]}
           accessibilityIgnoresInvertColors
         />
