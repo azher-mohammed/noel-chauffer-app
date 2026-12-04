@@ -8,8 +8,9 @@
  *
  * Logic is unchanged and still mirrors the website's booking form field
  * for field: name, phone, email, ride type, pickup + drop-off with
- * suggestions below the field, date, time, passengers, hours (hourly
- * only), and referral code. NO map and NO pin-drop inside the form.
+ * suggestions below the field, date, time, hours (hourly only), and
+ * referral code. NO map and NO pin-drop inside the form. Passengers is
+ * not asked (website parity) — the payload always sends passengers: 1.
  *
  * "View options" validates, then: airport trips with an unresolved
  * flight step go to the separate flight-number screen; every other
@@ -30,8 +31,6 @@ import { useBookingFlow } from '../../flow/BookingFlowContext';
 import { airportSides } from '../../lib/flight';
 import { loadContact, saveContact } from '../../lib/storage';
 
-const PASSENGER_OPTIONS = ['1', '2', '3', '4', '5', '6'];
-
 export default function BookScreen() {
   const flow = useBookingFlow();
   const [name, setName] = useState('');
@@ -44,7 +43,6 @@ export default function BookScreen() {
   const [dropoffPlace, setDropoffPlace] = useState<PlaceSuggestion | null>(null);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
-  const [passengers, setPassengers] = useState('1');
   const [hours, setHours] = useState('2');
   const [referralCode, setReferralCode] = useState('');
   const [error, setError] = useState('');
@@ -97,7 +95,7 @@ export default function BookScreen() {
       date,
       time,
       ride_type: rideType,
-      passengers: parseInt(passengers, 10) || 1,
+      passengers: 1,
     };
     if (rideType === 'one_way') {
       payload.dropoff = dropoff.trim();
@@ -261,36 +259,16 @@ export default function BookScreen() {
         </View>
       </View>
 
-      <View style={styles.row}>
-        <View style={styles.half}>
-          <Text style={styles.darkLabel}>PASSENGERS</Text>
-          <View style={heroStyles.chipRow}>
-            {PASSENGER_OPTIONS.map((option) => (
-              <TouchableOpacity
-                key={option}
-                style={[heroStyles.chip, passengers === option && heroStyles.chipSelected]}
-                onPress={() => setPassengers(option)}
-                accessibilityRole="button">
-                <Text style={[heroStyles.chipText, passengers === option && heroStyles.chipTextSelected]}>
-                  {option}
-                </Text>
-              </TouchableOpacity>
-            ))}
-          </View>
-        </View>
-        {rideType === 'hourly' ? (
-          <View style={styles.half}>
-            <Field
-              dark
-              label="HOURS"
-              value={hours}
-              onChangeText={setHours}
-              placeholder="2"
-              keyboardType="decimal-pad"
-            />
-          </View>
-        ) : null}
-      </View>
+      {rideType === 'hourly' ? (
+        <Field
+          dark
+          label="HOURS"
+          value={hours}
+          onChangeText={setHours}
+          placeholder="2"
+          keyboardType="decimal-pad"
+        />
+      ) : null}
 
       <Field
         dark
@@ -419,31 +397,6 @@ const heroStyles = StyleSheet.create({
     fontSize: 13,
     marginTop: 10,
     lineHeight: 18,
-  },
-  chipRow: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 14,
-  },
-  chip: {
-    borderWidth: 1,
-    borderColor: 'rgba(255,255,255,0.5)',
-    borderRadius: 999,
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-  },
-  chipSelected: {
-    backgroundColor: colors.blue,
-    borderColor: colors.blue,
-  },
-  chipText: {
-    fontSize: 15,
-    color: colors.white,
-  },
-  chipTextSelected: {
-    color: colors.white,
-    fontWeight: '600',
   },
   below: {
     paddingHorizontal: 20,
