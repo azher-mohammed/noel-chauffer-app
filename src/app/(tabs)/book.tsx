@@ -8,9 +8,9 @@
  *
  * Logic is unchanged and still mirrors the website's booking form field
  * for field: name, phone, email, ride type, pickup + drop-off with
- * suggestions below the field, date, time, hours (hourly only), and
- * referral code. NO map and NO pin-drop inside the form. Passengers is
- * not asked (website parity) — the payload always sends passengers: 1.
+ * suggestions below the field, date, time, passengers (a clean dropdown
+ * like the Date/Time fields — no number circles), hours (hourly only),
+ * and referral code. NO map and NO pin-drop inside the form.
  *
  * "View options" validates, then: airport trips with an unresolved
  * flight step go to the separate flight-number screen; every other
@@ -24,7 +24,7 @@ import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowD
 
 import { createBooking } from '../../api/client';
 import { ApiError, CreateBookingPayload, PlaceSuggestion, RideType } from '../../api/types';
-import { DateField, TimeField } from '../../components/DateTimeFields';
+import { DateField, PassengersField, TimeField } from '../../components/DateTimeFields';
 import { PlaceField } from '../../components/PlaceField';
 import { colors, ErrorText, Field, PrimaryButton, styles } from '../../components/ui';
 import { useBookingFlow } from '../../flow/BookingFlowContext';
@@ -43,6 +43,7 @@ export default function BookScreen() {
   const [dropoffPlace, setDropoffPlace] = useState<PlaceSuggestion | null>(null);
   const [date, setDate] = useState('');
   const [time, setTime] = useState('');
+  const [passengers, setPassengers] = useState('1');
   const [hours, setHours] = useState('2');
   const [referralCode, setReferralCode] = useState('');
   const [error, setError] = useState('');
@@ -95,7 +96,7 @@ export default function BookScreen() {
       date,
       time,
       ride_type: rideType,
-      passengers: 1,
+      passengers: parseInt(passengers, 10) || 1,
     };
     if (rideType === 'one_way') {
       payload.dropoff = dropoff.trim();
@@ -258,6 +259,8 @@ export default function BookScreen() {
           />
         </View>
       </View>
+
+      <PassengersField dark label="PASSENGERS" value={passengers} onChange={setPassengers} />
 
       {rideType === 'hourly' ? (
         <Field

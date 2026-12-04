@@ -154,6 +154,70 @@ export function TimeField({ label, value, placeholder, onChange, dark }: PickerF
   );
 }
 
+const PASSENGER_OPTIONS = ['1', '2', '3', '4', '5', '6'];
+
+function passengerLabel(value: string): string {
+  return `${value} ${Number(value) === 1 ? 'passenger' : 'passengers'}`;
+}
+
+interface PassengersFieldProps {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  /** Dark booking-card styling (website .booking-card fields). */
+  dark?: boolean;
+}
+
+/**
+ * Passengers dropdown — same look as the Date/Time fields: a dark
+ * input-like row showing the current value; tapping it opens the
+ * 1–6 options in a white box below. No number circles/chips.
+ */
+export function PassengersField({ label, value, onChange, dark }: PassengersFieldProps) {
+  const [show, setShow] = useState(false);
+
+  return (
+    <View style={styles.field}>
+      <Text style={dark ? styles.darkLabel : styles.fieldLabel}>{label}</Text>
+      <TouchableOpacity
+        style={dark ? styles.darkInput : styles.input}
+        onPress={() => setShow(true)}
+        accessibilityRole="button">
+        <Text style={dark ? pickerStyles.valueDark : pickerStyles.value}>
+          {passengerLabel(value)}
+        </Text>
+      </TouchableOpacity>
+      {show ? (
+        <View style={pickerStyles.pickerBox}>
+          {PASSENGER_OPTIONS.map((option) => (
+            <TouchableOpacity
+              key={option}
+              style={pickerStyles.option}
+              onPress={() => {
+                onChange(option);
+                setShow(false);
+              }}
+              accessibilityRole="button">
+              <Text
+                style={[
+                  pickerStyles.optionText,
+                  option === value && pickerStyles.optionTextSelected,
+                ]}>
+                {passengerLabel(option)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+          {Platform.OS === 'ios' ? (
+            <TouchableOpacity style={pickerStyles.done} onPress={() => setShow(false)}>
+              <Text style={pickerStyles.doneText}>Done</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  );
+}
+
 const pickerStyles = StyleSheet.create({
   // The iOS spinner wheels render black text on a transparent background,
   // so inside the dark booking card they were invisible (black on dark).
@@ -191,5 +255,17 @@ const pickerStyles = StyleSheet.create({
     color: colors.black,
     fontWeight: '600',
     fontSize: 15,
+  },
+  option: {
+    paddingVertical: 10,
+    paddingHorizontal: 12,
+  },
+  optionText: {
+    fontSize: 16,
+    color: colors.black,
+  },
+  optionTextSelected: {
+    fontWeight: '700',
+    color: colors.blue,
   },
 });
