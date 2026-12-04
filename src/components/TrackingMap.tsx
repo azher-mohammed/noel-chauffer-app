@@ -11,7 +11,7 @@
  * changes: the map never appears before the driver sets off.
  */
 
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, PROVIDER_DEFAULT } from 'react-native-maps';
 
@@ -26,6 +26,27 @@ interface TrackingMapProps {
 }
 
 export function TrackingMap({ lat, lng, visible, pickup, androidMapsReady }: TrackingMapProps) {
+  const mapRef = useRef<MapView>(null);
+
+  // Smoothly follow the driver instead of re-centring the map on every
+  // location update. A controlled `region` prop forces the native map
+  // to re-render on every 3-second poll — the jank the owner reported.
+  // With `initialRegion` only, the map stays mounted and
+  // animateToRegion glides it to the new position; the marker moves
+  // with the new coordinates on its own.
+  useEffect(() => {
+    if (!visible || lat === null || lng === null) return;
+    mapRef.current?.animateToRegion(
+      {
+        latitude: lat,
+        longitude: lng,
+        latitudeDelta: 0.02,
+        longitudeDelta: 0.02,
+      },
+      1000,
+    );
+  }, [visible, lat, lng]);
+
   if (!visible || lat === null || lng === null) return null;
 
   const fallback = (
@@ -43,15 +64,10 @@ export function TrackingMap({ lat, lng, visible, pickup, androidMapsReady }: Tra
   return (
     <View style={mapStyles.container}>
       <MapView
+        ref={mapRef}
         provider={PROVIDER_DEFAULT}
         style={mapStyles.map}
         initialRegion={{
-          latitude: lat,
-          longitude: lng,
-          latitudeDelta: 0.02,
-          longitudeDelta: 0.02,
-        }}
-        region={{
           latitude: lat,
           longitude: lng,
           latitudeDelta: 0.02,
