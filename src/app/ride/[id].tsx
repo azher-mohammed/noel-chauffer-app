@@ -18,10 +18,11 @@
 
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
+  KeyboardAvoidingView,
   Platform,
   ScrollView,
   StyleSheet,
@@ -35,9 +36,11 @@ import {
   cancelBooking,
   driverPhotoUrl,
   getBooking,
+  getCustomerMe,
   listMessages,
   payBooking,
   sendMessage,
+  signInCustomer,
 } from '../../api/client';
 import { ApiError, Booking, ChatMessageItem } from '../../api/types';
 import { TrackingMap } from '../../components/TrackingMap';
@@ -55,6 +58,7 @@ import {
 } from '../../components/ui';
 import { useBookingFlow } from '../../flow/BookingFlowContext';
 import { driverCarLine, flightLine, money, rideLabel, statusLabel, summaryText, whenLabel } from '../../lib/format';
+import { clearSignedInEmail, loadContact, saveSignedInEmail } from '../../lib/storage';
 
 const FINAL_STATUSES = ['cancelled', 'canceled', 'completed', 'no_show'];
 const CHAT_STATUSES = ['accepted', 'en_route', 'arrived', 'in_progress'];
@@ -84,6 +88,16 @@ export default function RideScreen() {
   const [cardCvc, setCardCvc] = useState('');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
+
+  // Customer sign-in (the compulsory gate on /pay): the session must
+  // carry the SAME email the booking was made with. Null while the
+  // session is being checked; false shows the sign-in step.
+  const [signEmail, setSignEmail] = useState('');
+  const [signPhone, setSignPhone] = useState('');
+  const [signingIn, setSigningIn] = useState(false);
+  const [signInError, setSignInError] = useState('');
+  const [signedIn, setSignedIn] = useState<boolean | null>(null);
+  const signInCheckedFor = useRef<number | null>(null);
 
   const [cancelNote, setCancelNote] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -130,6 +144,64 @@ export default function RideScreen() {
 
   const chatVisible = !!booking && CHAT_STATUSES.includes(booking.status);
 
+  // Sign-in gate, checked once per booking while payment is pending:
+  // the card form only appears once the session carries the same
+  // email this booking was made with (the saved contact). A session
+  // for a different email does not open the gate.
+  useEffect(() => {
+    if (!booking || booking.status !== 'awaiting_payment' || paid) return;
+    if (signInCheckedFor.current === booking.id) return;
+    signInCheckedFor.current = booking.id;
+    let stopped = false;
+    void (async () => {
+      const saved = await loadContact();
+      if (stopped) return;
+      if (saved) {
+        setSignEmail((current) => current || saved.email);
+        setSignPhone((current) => current || phone || saved.phone);
+      } else if (phone) {
+        setSignPhone((current) => current || phone);
+      }
+      try {
+        const me = await getCustomerMe();
+        if (stopped) return;
+        setSignedIn(
+          !!(
+            me.signed_in &&
+            me.email &&
+            saved?.email &&
+            me.email.toLowerCase() === saved.email.toLowerCase()
+          ),
+        );
+      } catch {
+        if (!stopped) setSignedIn(false);
+      }
+    })();
+    return () => {
+      stopped = true;
+    };
+  }, [booking, paid, phone]);
+
+  async function handleSignIn() {
+    const email = signEmail.trim();
+    const phoneNumber = signPhone.trim();
+    if (!email || !phoneNumber) {
+      setSignInError('Please enter your email and phone number.');
+      return;
+    }
+    setSignInError('');
+    setSigningIn(true);
+    try {
+      const result = await signInCustomer({ email, phone: phoneNumber });
+      if (result.email) await saveSignedInEmail(result.email);
+      setSignedIn(true);
+    } catch (err) {
+      setSignInError(err instanceof ApiError ? err.message : 'Could not sign in. Please try again.');
+    } finally {
+      setSigningIn(false);
+    }
+  }
+
   // Chat polling while the chat is visible.
   useEffect(() => {
     if (!chatVisible) return;
@@ -167,7 +239,16 @@ export default function RideScreen() {
       setPaid(true);
       await refresh();
     } catch (err) {
-      setPayError(err instanceof ApiError ? err.message : 'Payment could not be completed. Please try again.');
+      if (err instanceof ApiError && err.status === 401 && /sign in/i.test(err.message)) {
+        // The session lapsed or belongs to another email: send the
+        // customer back to the sign-in step with the server's words.
+        await clearSignedInEmail();
+        setSignedIn(false);
+        setSignInError(err.message);
+        setPayError('');
+      } else {
+        setPayError(err instanceof ApiError ? err.message : 'Payment could not be completed. Please try again.');
+      }
     } finally {
       setPaying(false);
     }
@@ -256,10 +337,17 @@ export default function RideScreen() {
   const tracking = booking.tracking;
 
   return (
-    <ScrollView
+    <KeyboardAvoidingView
       style={styles.screen}
-      contentContainerStyle={styles.scrollContent}
-      keyboardShouldPersistTaps="handled">
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      // Distance from the top of the screen to this view: status bar +
+      // stack header (~100pt on iPhone). Without it the keyboard
+      // covers the lowest fields (Expiry / CVC).
+      keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
+      <ScrollView
+        style={styles.screen}
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled">
       <StatusPill label={statusLabel(booking.status)} />
       <Text style={[styles.cardTitle, { marginTop: 12 }]}>{rideLabel(booking)}</Text>
       <Text style={styles.sub}>{whenLabel(booking)}</Text>
@@ -272,36 +360,74 @@ export default function RideScreen() {
           <Text style={styles.sub}>
             Please pay by card below — your chauffeur will be assigned right after payment.
           </Text>
-          <View style={rideStyles.testBanner}>
-            <Text style={rideStyles.testBannerText}>
-              TEST MODE — no real charge. This payment form is in test mode. No real payment will
-              be taken from your card.
-            </Text>
-          </View>
-          <Field label="Name on card" value={cardName} onChangeText={setCardName} placeholder="Name on card" autoCapitalize="words" />
-          <Field
-            label="Card number"
-            value={cardNumber}
-            onChangeText={setCardNumber}
-            placeholder="4242 4242 4242 4242"
-            keyboardType="number-pad"
-            autoCorrect={false}
-          />
-          <View style={styles.row}>
-            <View style={styles.half}>
-              <Field label="Expiry" value={cardExp} onChangeText={setCardExp} placeholder="MM/YY" autoCorrect={false} />
+          {signedIn === null ? (
+            <LoadingRow label="Checking sign-in…" />
+          ) : signedIn ? (
+            <View>
+              <View style={rideStyles.testBanner}>
+                <Text style={rideStyles.testBannerText}>
+                  TEST MODE — no real charge. This payment form is in test mode. No real payment will
+                  be taken from your card.
+                </Text>
+              </View>
+              <Field label="Name on card" value={cardName} onChangeText={setCardName} placeholder="Name on card" autoCapitalize="words" />
+              <Field
+                label="Card number"
+                value={cardNumber}
+                onChangeText={setCardNumber}
+                placeholder="4242 4242 4242 4242"
+                keyboardType="number-pad"
+                autoCorrect={false}
+              />
+              <View style={styles.row}>
+                <View style={styles.half}>
+                  <Field label="Expiry" value={cardExp} onChangeText={setCardExp} placeholder="MM/YY" keyboardType="number-pad" autoCorrect={false} />
+                </View>
+                <View style={styles.half}>
+                  <Field label="CVC" value={cardCvc} onChangeText={setCardCvc} placeholder="CVC" keyboardType="number-pad" autoCorrect={false} />
+                </View>
+              </View>
+              <PrimaryButton
+                title={paying ? 'Processing (test mode)…' : `Pay ${money(booking.total)}`}
+                onPress={() => void handlePay()}
+                loading={paying}
+                disabled={paying}
+              />
+              <ErrorText message={payError} />
             </View>
-            <View style={styles.half}>
-              <Field label="CVC" value={cardCvc} onChangeText={setCardCvc} placeholder="CVC" keyboardType="number-pad" autoCorrect={false} />
+          ) : (
+            <View>
+              <Text style={styles.sectionTitle}>Sign in to pay</Text>
+              <Text style={styles.sub}>
+                Payment needs the same email you booked with. Sign in with your email and phone
+                number — no code is sent.
+              </Text>
+              <Field
+                label="Email"
+                value={signEmail}
+                onChangeText={setSignEmail}
+                placeholder="you@example.com"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+              />
+              <Field
+                label="Phone number"
+                value={signPhone}
+                onChangeText={setSignPhone}
+                placeholder="Your phone number"
+                keyboardType="phone-pad"
+                autoCapitalize="none"
+              />
+              <PrimaryButton
+                title={signingIn ? 'Signing in…' : 'Continue'}
+                onPress={() => void handleSignIn()}
+                loading={signingIn}
+                disabled={signingIn}
+              />
+              <ErrorText message={signInError} />
             </View>
-          </View>
-          <PrimaryButton
-            title={paying ? 'Processing (test mode)…' : `Pay ${money(booking.total)}`}
-            onPress={() => void handlePay()}
-            loading={paying}
-            disabled={paying}
-          />
-          <ErrorText message={payError} />
+          )}
         </View>
       ) : null}
 
@@ -431,7 +557,8 @@ export default function RideScreen() {
         Cancellation is free more than 1 hour before pickup. Within 1 hour of pickup, the full price
         applies.
       </Text>
-    </ScrollView>
+      </ScrollView>
+    </KeyboardAvoidingView>
   );
 }
 

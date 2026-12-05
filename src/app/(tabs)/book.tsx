@@ -22,14 +22,14 @@ import { router, useFocusEffect } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View, useWindowDimensions } from 'react-native';
 
-import { createBooking } from '../../api/client';
+import { createBooking, signInCustomer } from '../../api/client';
 import { ApiError, CreateBookingPayload, PlaceSuggestion, RideType } from '../../api/types';
 import { DateField, PassengersField, TimeField } from '../../components/DateTimeFields';
 import { PlaceField } from '../../components/PlaceField';
 import { colors, ErrorText, Field, PrimaryButton, styles } from '../../components/ui';
 import { useBookingFlow } from '../../flow/BookingFlowContext';
 import { airportSides } from '../../lib/flight';
-import { loadContact, saveContact } from '../../lib/storage';
+import { loadContact, saveContact, saveSignedInEmail } from '../../lib/storage';
 
 export default function BookScreen() {
   const flow = useBookingFlow();
@@ -148,6 +148,16 @@ export default function BookScreen() {
     try {
       const booking = await createBooking(payload);
       await saveContact({ name: payload.customer_name, phone: payload.phone, email: payload.email });
+      // Sign the customer in right away (best-effort): payment later
+      // needs the session to carry this same email. A failed sign-in
+      // must never block the booking — the ride screen offers
+      // sign-in again before payment.
+      try {
+        const signedIn = await signInCustomer({ email: payload.email, phone: payload.phone });
+        if (signedIn.email) await saveSignedInEmail(signedIn.email);
+      } catch {
+        // Ignored — the ride screen re-offers sign-in before payment.
+      }
       flow.clearPending();
       router.push({
         pathname: '/choose-experience',

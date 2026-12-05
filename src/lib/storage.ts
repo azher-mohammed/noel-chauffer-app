@@ -39,3 +39,35 @@ export async function saveContact(contact: SavedContact): Promise<void> {
     // Prefill is a convenience; a storage failure must never block booking.
   }
 }
+
+const SIGNED_IN_EMAIL_KEY = '@noelchauffer:signedInEmail';
+
+/**
+ * The email the customer last signed in with. Only a hint for
+ * pre-filling the sign-in form — the server session (GET
+ * /api/customers/me) is the truth about whether the gate is met.
+ */
+export async function loadSignedInEmail(): Promise<string | null> {
+  try {
+    const raw = await AsyncStorage.getItem(SIGNED_IN_EMAIL_KEY);
+    return raw || null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveSignedInEmail(email: string): Promise<void> {
+  try {
+    await AsyncStorage.setItem(SIGNED_IN_EMAIL_KEY, email);
+  } catch {
+    // Prefill is a convenience; a storage failure must never block payment.
+  }
+}
+
+export async function clearSignedInEmail(): Promise<void> {
+  try {
+    await AsyncStorage.removeItem(SIGNED_IN_EMAIL_KEY);
+  } catch {
+    // Best-effort only.
+  }
+}

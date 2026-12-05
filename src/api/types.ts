@@ -100,6 +100,27 @@ export interface PayPayload {
   card_name: string;
 }
 
+/**
+ * POST /api/customers/signin request body — email + compulsory phone.
+ * No codes: the customer types the email and phone and taps Continue;
+ * that is the whole sign-in (owner decision 2026-11-22).
+ */
+export interface SignInPayload {
+  email: string;
+  phone: string;
+}
+
+/**
+ * POST /api/customers/signin and GET /api/customers/me response —
+ * who the session is signed in as. `signed_in` is false (with null
+ * email/phone) when no session exists.
+ */
+export interface SignInResult {
+  signed_in: boolean;
+  email: string | null;
+  phone: string | null;
+}
+
 export interface PaymentResult {
   id: number;
   amount: number;
