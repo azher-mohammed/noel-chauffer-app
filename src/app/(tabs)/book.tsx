@@ -364,7 +364,7 @@ const heroStyles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.65)',
     borderRadius: 999,
-    backgroundColor: 'rgba(0,0,0,0.28)',
+    backgroundColor: colors.black,
   },
   rideTab: {
     paddingVertical: 10,
@@ -382,7 +382,7 @@ const heroStyles = StyleSheet.create({
   card: {
     marginTop: -100,
     marginHorizontal: 16,
-    backgroundColor: 'rgba(12,12,13,0.72)',
+    backgroundColor: '#0c0c0d',
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.35)',
     borderRadius: 16,

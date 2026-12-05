@@ -157,7 +157,7 @@ const listStyles = StyleSheet.create({
   },
   detail: {
     fontSize: 13,
-    color: colors.grey,
+    color: colors.ink,
     marginTop: 2,
   },
 });

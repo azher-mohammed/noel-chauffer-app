@@ -110,18 +110,18 @@ export const styles = StyleSheet.create({
     marginTop: 6,
     lineHeight: 18,
   },
-  // Dark booking card (website .booking-card): labels in soft white,
+  // Dark booking card (website .booking-card): labels in full white,
   // inputs transparent with only a bottom border, white text.
   darkLabel: {
     fontSize: 12.5,
     fontWeight: '700',
-    color: 'rgba(255,255,255,0.85)',
+    color: colors.white,
     marginBottom: 2,
     letterSpacing: 0.6,
   },
   darkInput: {
     borderBottomWidth: 1,
-    borderBottomColor: 'rgba(255,255,255,0.45)',
+    borderBottomColor: 'rgba(255,255,255,0.65)',
     paddingHorizontal: 2,
     paddingVertical: 8,
     fontSize: 16,
@@ -130,7 +130,7 @@ export const styles = StyleSheet.create({
   },
   darkHint: {
     fontSize: 13,
-    color: 'rgba(255,255,255,0.7)',
+    color: 'rgba(255,255,255,0.85)',
     marginTop: 6,
     lineHeight: 18,
   },
