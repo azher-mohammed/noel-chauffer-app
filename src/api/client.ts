@@ -13,6 +13,7 @@
  * will change and this client must be updated to match it.
  */
 
+import CookieManager from '@preeternal/react-native-cookie-manager';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { API_BASE_URL } from '../config/appConfig';
@@ -34,16 +35,44 @@ import {
 /**
  * The backend's customer session is a Flask session COOKIE, set by
  * POST /api/customers/signin (permanent, ~365 days) and required by
- * the compulsory sign-in gate on /pay. React Native's fetch gives us
- * no cookie jar to rely on, so this client captures the `session`
- * cookie from responses and replays it as a `Cookie` header on every
- * later call. The cookie is a signed value the server validates; it
- * carries no secret beyond the session itself and is stored only on
- * this device. If the native stack also sends the cookie, the value
- * is identical, so a duplicate is harmless.
+ * the compulsory sign-in gate on /pay. Build 8 tried to capture the
+ * `session` cookie from the `Set-Cookie` response header in JS —
+ * dead code on a real phone: React Native's fetch never exposes
+ * `Set-Cookie` to JS (forbidden header), and the native stack did
+ * not replay the cookie on later calls either, so Pay kept failing
+ * with "Please sign in with your email to continue." This client
+ * therefore reads the cookie from the NATIVE cookie store
+ * (NSHTTPCookieStorage — the same store the native networking stack
+ * writes when a response sets a cookie) via
+ * @preeternal/react-native-cookie-manager and replays it explicitly
+ * as a `Cookie` header on every call. The value is also cached in
+ * AsyncStorage so the header survives app restarts. No token scheme
+ * is invented — the server's cookie session is the only mechanism.
+ * If the native stack also sends the cookie, the value is identical,
+ * so a duplicate is harmless.
  */
+const SESSION_COOKIE_NAME = 'session';
 const SESSION_COOKIE_KEY = '@noelchauffer:sessionCookie';
 let cachedSessionCookie: string | null | undefined;
+let nativeSyncAttempted = false;
+
+/** Read the `session` cookie out of the native cookie store. */
+async function readSessionCookieFromNativeStore(): Promise<string | null> {
+  try {
+    const cookies = await CookieManager.get(API_BASE_URL);
+    const session = cookies[SESSION_COOKIE_NAME];
+    return session && session.value ? `${SESSION_COOKIE_NAME}=${session.value}` : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Refresh the cached cookie from the native store (call after sign-in). */
+async function syncSessionCookieFromNativeStore(): Promise<string | null> {
+  const cookie = await readSessionCookieFromNativeStore();
+  if (cookie) await saveSessionCookie(cookie);
+  return cookie;
+}
 
 async function getSessionCookie(): Promise<string | null> {
   if (cachedSessionCookie !== undefined) return cachedSessionCookie;
@@ -51,6 +80,13 @@ async function getSessionCookie(): Promise<string | null> {
     cachedSessionCookie = (await AsyncStorage.getItem(SESSION_COOKIE_KEY)) || null;
   } catch {
     cachedSessionCookie = null;
+  }
+  if (!cachedSessionCookie && !nativeSyncAttempted) {
+    // First call since launch with no cached cookie: the native
+    // store may already hold a session from an earlier sign-in —
+    // pick it up so a returning customer stays signed in.
+    nativeSyncAttempted = true;
+    cachedSessionCookie = await syncSessionCookieFromNativeStore();
   }
   return cachedSessionCookie;
 }
@@ -64,19 +100,6 @@ async function saveSessionCookie(value: string | null): Promise<void> {
     // A storage failure must never block the booking flow; the
     // native cookie store may still carry the session.
   }
-}
-
-/** Pull the `session=...` pair out of a Set-Cookie header value. */
-export function sessionCookieFromSetCookie(header: string | null): string | null {
-  if (!header) return null;
-  const match = /(?:^|,)\s*session=([^;]+)/.exec(header);
-  return match ? `session=${match[1]}` : null;
-}
-
-async function captureSessionCookie(response: Response): Promise<void> {
-  const setCookie = response.headers?.get('set-cookie') ?? null;
-  const cookie = sessionCookieFromSetCookie(setCookie);
-  if (cookie) await saveSessionCookie(cookie);
 }
 
 async function parseJson(response: Response): Promise<unknown> {
@@ -117,7 +140,6 @@ async function request<T>(
       0,
     );
   }
-  await captureSessionCookie(response);
   const body = await parseJson(response);
   if (!response.ok) {
     throw new ApiError(errorMessage(body, fallbackError), response.status);
@@ -194,9 +216,12 @@ export async function getBooking(bookingId: number): Promise<Booking> {
 
 /**
  * POST /api/customers/signin — email + compulsory phone, no codes.
- * The server sets the permanent session cookie this client captures
- * (see above); payment's sign-in gate needs that session to carry
- * the SAME email as the booking being paid for.
+ * The server sets the permanent session cookie; this client reads
+ * it back from the native cookie store (see above) and then PROVES
+ * the gate will see it by calling GET /api/customers/me with the
+ * replayed cookie, before reporting success. Build 8 trusted the
+ * 200 alone and Pay failed with the gate error instead — a sign-in
+ * that did not stick must fail here, loudly, not at Pay.
  */
 export async function signInCustomer(payload: SignInPayload): Promise<SignInResult> {
   const body = await request<SignInResult>(
@@ -206,6 +231,22 @@ export async function signInCustomer(payload: SignInPayload): Promise<SignInResu
   );
   if (!body.signed_in) {
     throw new ApiError('Could not sign in. Please try again.', 0);
+  }
+  await syncSessionCookieFromNativeStore();
+  const me = await request<SignInResult>(
+    '/api/customers/me',
+    undefined,
+    'Could not check sign-in. Please try again.',
+  );
+  if (
+    !me.signed_in ||
+    !me.email ||
+    me.email.toLowerCase() !== payload.email.trim().toLowerCase()
+  ) {
+    throw new ApiError(
+      'Sign-in did not save on this phone. Please close the app completely and try again.',
+      0,
+    );
   }
   return body;
 }
@@ -227,6 +268,11 @@ export async function signOutCustomer(): Promise<void> {
   try {
     await request('/api/customers/signout', postJson({}), 'Could not sign out.');
   } finally {
+    try {
+      await CookieManager.clearByName(API_BASE_URL, SESSION_COOKIE_NAME);
+    } catch {
+      // Best-effort — the cached copy is cleared below either way.
+    }
     await saveSessionCookie(null);
   }
 }

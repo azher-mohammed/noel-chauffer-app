@@ -15,7 +15,7 @@
     },
     "icon": "./assets/icon.png",
     "ios": {
-      "buildNumber": "8",
+      "buildNumber": "9",
       "bundleIdentifier": "com.noelchauffer.customer",
       "supportsTablet": true,
       "infoPlist": {
@@ -34,7 +34,8 @@
           "image": "./assets/splash-icon.png",
           "resizeMode": "contain"
         }
-      ]
+      ],
+      "@preeternal/react-native-cookie-manager"
     ],
     "scheme": "noelchauffer",
     "slug": "noel-chauffer",
