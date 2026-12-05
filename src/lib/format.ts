@@ -38,8 +38,21 @@ export function whenLabel(booking: Booking | null | undefined): string {
   if (!booking) return '';
   const parts: string[] = [];
   if (booking.date) parts.push(booking.date);
-  if (booking.time) parts.push(booking.time);
+  if (booking.time) parts.push(displayTime(booking.time));
   return parts.join(' · ');
+}
+
+/** "19:00" (API 24-hour) -> "7:00 PM" for display. Values sent to the
+ *  server stay HH:MM 24-hour; only what the customer sees changes.
+ *  Anything that is not HH:MM passes through unchanged. */
+export function displayTime(value: string | null | undefined): string {
+  if (!value) return '';
+  const match = /^(\d{2}):(\d{2})$/.exec(value);
+  if (!match) return value;
+  const hours = Number(match[1]);
+  const period = hours >= 12 ? 'PM' : 'AM';
+  const hour12 = hours % 12 === 0 ? 12 : hours % 12;
+  return `${hour12}:${match[2]} ${period}`;
 }
 
 export function summaryText(booking: Booking | null | undefined): string {

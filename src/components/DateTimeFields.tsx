@@ -10,6 +10,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
+import { displayTime } from '../lib/format';
 import { colors, styles } from './ui';
 
 function pad(n: number): string {
@@ -132,7 +133,7 @@ export function TimeField({ label, value, placeholder, onChange, dark }: PickerF
                 ? pickerStyles.placeholderDark
                 : pickerStyles.placeholder
           }>
-          {value || placeholder}
+          {value ? displayTime(value) : placeholder}
         </Text>
       </TouchableOpacity>
       {show ? (
@@ -141,6 +142,10 @@ export function TimeField({ label, value, placeholder, onChange, dark }: PickerF
             value={parseTime(value) ?? defaultTime()}
             mode="time"
             display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            // The wheel itself must show AM/PM too (Android defaults to
+            // the device setting; iOS follows locale). The value sent to
+            // the server stays HH:MM 24-hour — only the display changes.
+            is24Hour={false}
             onChange={handleChange}
           />
           {Platform.OS === 'ios' ? (
