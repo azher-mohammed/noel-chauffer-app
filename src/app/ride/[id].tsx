@@ -18,7 +18,7 @@
 
 import * as Linking from 'expo-linking';
 import { router, useLocalSearchParams } from 'expo-router';
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Alert,
   Image,
@@ -94,6 +94,10 @@ export default function RideScreen() {
   const [draft, setDraft] = useState('');
   const [sending, setSending] = useState(false);
   const [chatError, setChatError] = useState('');
+  // Chat button (owner 2026-12-12): customer and driver text each
+  // other through the app — the button scrolls to the chat box.
+  const scrollRef = useRef<React.ElementRef<typeof ScrollView>>(null);
+  const chatYRef = useRef(0);
 
   const refresh = useCallback(async () => {
     try {
@@ -265,6 +269,7 @@ export default function RideScreen() {
       // covers the lowest fields (Expiry / CVC).
       keyboardVerticalOffset={Platform.OS === 'ios' ? 100 : 0}>
       <ScrollView
+        ref={scrollRef}
         style={styles.screen}
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled">
@@ -351,6 +356,17 @@ export default function RideScreen() {
         </View>
       ) : null}
 
+      {chatVisible ? (
+        <View style={{ marginTop: 12 }}>
+          <GoldButton
+            title="Chat with chauffeur"
+            onPress={() =>
+              scrollRef.current?.scrollTo({ y: chatYRef.current, animated: true })
+            }
+          />
+        </View>
+      ) : null}
+
       {tracking ? (
         <TrackingMap
           lat={tracking.lat}
@@ -389,7 +405,10 @@ export default function RideScreen() {
       ) : null}
 
       {chatVisible ? (
-        <View>
+        <View
+          onLayout={(e) => {
+            chatYRef.current = e.nativeEvent.layout.y;
+          }}>
           <Text style={styles.sectionTitle}>Chat with your chauffeur</Text>
           {messages.length === 0 ? (
             <Text style={styles.sub}>No messages yet. Your chauffeur can read your messages here.</Text>
