@@ -6,10 +6,11 @@
 
 import { Booking, VehicleClass } from '../api/types';
 
-/** Customer-facing class names. Internal keys stay "sedan"/"suv". */
+/** Customer-facing class names. Internal keys stay "sedan"/"suv"/"first". */
 export const CLASS_LABELS: Record<VehicleClass, string> = {
   sedan: 'Business Class',
   suv: 'Business SUV',
+  first: 'First Class',
 };
 
 export function money(value: number | null | undefined): string {

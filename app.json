@@ -15,7 +15,7 @@
     },
     "icon": "./assets/icon.png",
     "ios": {
-      "buildNumber": "16",
+      "buildNumber": "17",
       "bundleIdentifier": "com.noelchauffer.customer",
       "supportsTablet": true,
       "infoPlist": {

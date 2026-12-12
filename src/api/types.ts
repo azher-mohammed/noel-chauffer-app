@@ -7,7 +7,7 @@
  * these shapes — the customer app must never show them.
  */
 
-export type VehicleClass = 'sedan' | 'suv';
+export type VehicleClass = 'sedan' | 'suv' | 'first';
 
 export type RideType = 'one_way' | 'round_trip' | 'hourly';
 
@@ -65,7 +65,7 @@ export interface Booking {
   flight_number: string | null;
   airline_name: string | null;
   terminal: string | null;
-  class_totals?: { sedan: number; suv: number };
+  class_totals?: { sedan: number; suv: number; first?: number | null };
   referral_code?: string | null;
   driver?: DriverInfo | null;
   tracking?: TrackingInfo;
