@@ -1,7 +1,7 @@
 /**
  * Booking form — looks like the website's front page (static/index.html
  * + static/css/customer.css): the same airport.jpg hero photo with the
- * "Noel Chauffeur" wordmark, the blue One way / By the hour pill on the
+ * "Noel Chauffeur" wordmark, the blue One way / Round trip / By the hour pill on the
  * photo, and the dark booking card overlapping the hero with the same
  * fields and the blue pill "View options" button. The airport section
  * below the card uses the website's own copy.
@@ -45,6 +45,8 @@ export default function BookScreen() {
   const [time, setTime] = useState('');
   const [passengers, setPassengers] = useState('1');
   const [hours, setHours] = useState('2');
+  const [returnDate, setReturnDate] = useState('');
+  const [returnTime, setReturnTime] = useState('');
   const [referralCode, setReferralCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -98,10 +100,14 @@ export default function BookScreen() {
       ride_type: rideType,
       passengers: parseInt(passengers, 10) || 1,
     };
-    if (rideType === 'one_way') {
+    if (rideType === 'one_way' || rideType === 'round_trip') {
       payload.dropoff = dropoff.trim();
       const code = referralCode.trim();
       if (code) payload.referral_code = code;
+      if (rideType === 'round_trip') {
+        payload.return_date = returnDate;
+        payload.return_time = returnTime;
+      }
     } else {
       payload.hours = Number(hours) || 2;
     }
@@ -109,7 +115,7 @@ export default function BookScreen() {
       payload.pickup_lat = pickupPlace.lat;
       payload.pickup_lng = pickupPlace.lon;
     }
-    if (rideType === 'one_way' && dropoffPlace) {
+    if (rideType !== 'hourly' && dropoffPlace) {
       payload.dropoff_lat = dropoffPlace.lat;
       payload.dropoff_lng = dropoffPlace.lon;
     }
@@ -122,9 +128,19 @@ export default function BookScreen() {
       setError('Please fill in your name, phone, email, pickup, date and time.');
       return;
     }
-    if (rideType === 'one_way' && !dropoff.trim()) {
+    if (rideType !== 'hourly' && !dropoff.trim()) {
       setError('Please enter a drop-off address.');
       return;
+    }
+    if (rideType === 'round_trip') {
+      if (!returnDate || !returnTime) {
+        setError('Please choose your return date and return pickup time.');
+        return;
+      }
+      if (`${returnDate}T${returnTime}` <= `${date}T${time}`) {
+        setError('Return pickup must be after your first ride.');
+        return;
+      }
     }
 
     const payload = buildPayload();
@@ -193,6 +209,12 @@ export default function BookScreen() {
               <Text style={heroStyles.rideTabText}>One way</Text>
             </TouchableOpacity>
             <TouchableOpacity
+              style={[heroStyles.rideTab, rideType === 'round_trip' && heroStyles.rideTabActive]}
+              onPress={() => setRideType('round_trip')}
+              accessibilityRole="button">
+              <Text style={heroStyles.rideTabText}>Round trip</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
               style={[heroStyles.rideTab, rideType === 'hourly' && heroStyles.rideTabActive]}
               onPress={() => setRideType('hourly')}
               accessibilityRole="button">
@@ -215,7 +237,7 @@ export default function BookScreen() {
         }}
         onClearStored={clearStoredPickup}
       />
-      {rideType === 'one_way' ? (
+      {rideType !== 'hourly' ? (
         <PlaceField
           dark
           label="DROP-OFF ADDRESS"
@@ -232,6 +254,12 @@ export default function BookScreen() {
 
       <DateField dark label="DATE" value={date} placeholder="Select a date" onChange={setDate} />
       <TimeField dark label="PICKUP TIME" value={time} placeholder="Select a time" onChange={setTime} />
+      {rideType === 'round_trip' ? (
+        <>
+          <DateField dark label="RETURN DATE" value={returnDate} placeholder="Select a date" onChange={setReturnDate} />
+          <TimeField dark label="RETURN PICKUP TIME" value={returnTime} placeholder="Select a time" onChange={setReturnTime} />
+        </>
+      ) : null}
 
       <Field dark label="YOUR NAME" value={name} onChangeText={setName} placeholder="Full name" autoCapitalize="words" />
       <View style={styles.row}>
@@ -368,7 +396,7 @@ const heroStyles = StyleSheet.create({
   },
   rideTab: {
     paddingVertical: 10,
-    paddingHorizontal: 24,
+    paddingHorizontal: 16,
     borderRadius: 999,
     alignItems: 'center',
   },

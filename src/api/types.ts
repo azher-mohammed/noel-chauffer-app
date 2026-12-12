@@ -9,7 +9,7 @@
 
 export type VehicleClass = 'sedan' | 'suv';
 
-export type RideType = 'one_way' | 'hourly';
+export type RideType = 'one_way' | 'round_trip' | 'hourly';
 
 /** One address suggestion from GET /api/places/search. */
 export interface PlaceSuggestion {
@@ -85,6 +85,9 @@ export interface CreateBookingPayload {
   passengers?: number;
   referral_code?: string;
   hours?: number;
+  /** Round trip only: return pickup date (YYYY-MM-DD) + time (HH:MM). */
+  return_date?: string;
+  return_time?: string;
   pickup_lat?: number;
   pickup_lng?: number;
   dropoff_lat?: number;
