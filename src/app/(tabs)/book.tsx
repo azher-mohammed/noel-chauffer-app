@@ -1,9 +1,9 @@
 /**
  * Booking form — looks like the website's front page (static/index.html
  * + static/css/customer.css): the same airport.jpg hero photo with the
- * "Noel Chauffeur" wordmark, the blue One way / Round trip / By the hour pill on the
- * photo, and the dark booking card overlapping the hero with the same
- * fields and the blue pill "View options" button. The airport section
+ * "Noel Chauffeur" wordmark, the gold One way / Round trip / By the hour pill on the
+ * photo, and the dark-grey booking card overlapping the hero with the same
+ * fields and the gold pill "View options" button. The airport section
  * below the card uses the website's own copy.
  *
  * Logic is unchanged and still mirrors the website's booking form field
@@ -196,9 +196,13 @@ export default function BookScreen() {
         />
         <View style={heroStyles.heroOverlay} />
         <View style={heroStyles.wordmarkRow}>
-          <Text style={heroStyles.wordmark}>
-            Noel <Text style={heroStyles.wordmarkGold}>Chauffeur</Text>
-          </Text>
+          <Image
+            source={require('../../../assets/logo-noel-photo.jpg')}
+            style={heroStyles.logo}
+            resizeMode="contain"
+            accessibilityLabel="Noel Chauffer — Luxury Transportation"
+            accessibilityIgnoresInvertColors
+          />
         </View>
         <View style={heroStyles.tabsWrap}>
           <View style={heroStyles.rideTabs}>
@@ -313,7 +317,7 @@ export default function BookScreen() {
       />
 
       <PrimaryButton
-        variant="blue"
+        variant="pill"
         title={submitting ? 'Sending your request…' : 'View options'}
         onPress={() => void submit()}
         loading={submitting}
@@ -365,18 +369,16 @@ const heroStyles = StyleSheet.create({
   },
   wordmarkRow: {
     position: 'absolute',
-    top: 56,
+    top: 48,
     left: 20,
     right: 20,
   },
-  wordmark: {
-    fontFamily: 'Georgia',
-    fontSize: 26,
-    letterSpacing: 1,
-    color: colors.white,
-  },
-  wordmarkGold: {
-    color: colors.gold,
+  // Same exact photo logo as the website header/footer (420x178),
+  // header-sized — not a big hero block.
+  logo: {
+    width: 190,
+    height: 81,
+    borderRadius: 4,
   },
   tabsWrap: {
     position: 'absolute',
@@ -401,7 +403,7 @@ const heroStyles = StyleSheet.create({
     alignItems: 'center',
   },
   rideTabActive: {
-    backgroundColor: colors.blue,
+    backgroundColor: colors.gold,
   },
   rideTabText: {
     fontSize: 15,
@@ -410,7 +412,7 @@ const heroStyles = StyleSheet.create({
   card: {
     marginTop: -100,
     marginHorizontal: 16,
-    backgroundColor: '#0c0c0d',
+    backgroundColor: colors.formGrey,
     borderWidth: 1,
     borderColor: 'rgba(255,255,255,0.35)',
     borderRadius: 16,

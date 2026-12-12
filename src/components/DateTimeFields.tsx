@@ -271,6 +271,6 @@ const pickerStyles = StyleSheet.create({
   },
   optionTextSelected: {
     fontWeight: '700',
-    color: colors.blue,
+    color: colors.gold,
   },
 });

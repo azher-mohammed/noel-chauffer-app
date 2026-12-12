@@ -92,9 +92,9 @@ const mapStyles = StyleSheet.create({
     flex: 1,
   },
   fallback: {
-    backgroundColor: colors.skySoft,
+    backgroundColor: colors.paper,
     borderWidth: 1,
-    borderColor: colors.sky,
+    borderColor: colors.goldSoft,
     borderRadius: 3,
     padding: 14,
     marginVertical: 12,

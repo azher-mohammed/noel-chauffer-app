@@ -524,7 +524,7 @@ const rideStyles = StyleSheet.create({
     maxWidth: '85%',
   },
   messageMine: {
-    backgroundColor: colors.skySoft,
+    backgroundColor: colors.paper,
     alignSelf: 'flex-end',
   },
   messageTheirs: {

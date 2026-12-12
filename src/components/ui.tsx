@@ -1,6 +1,6 @@
 /**
  * Shared visual language, taken from the website's static/css/customer.css
- * so the app looks like the same business: black primary buttons, gold
+ * so the app looks like the same business: black/white/champagne-gold: gold primary buttons, gold
  * accents, paper cards, and the same wording for errors and notes.
  */
 
@@ -22,9 +22,7 @@ export const colors = {
   goldSoft: '#e8d9a0',
   white: '#ffffff',
   paper: '#f7f5f0',
-  sky: '#b9d3f1',
-  skySoft: '#eaf2fa',
-  blue: '#0b5fff',
+  formGrey: '#45454a',
   grey: '#6b6b6b',
   line: '#e6e2d8',
   fieldBorder: '#cfccc2',
@@ -182,8 +180,7 @@ const buttonStyles = StyleSheet.create({
   gold: {
     backgroundColor: colors.gold,
   },
-  blue: {
-    backgroundColor: colors.blue,
+  pill: {
     borderRadius: 999,
   },
   goldText: {
@@ -233,8 +230,8 @@ interface ButtonProps {
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  /** 'blue' renders the website's blue pill "View options" button. */
-  variant?: 'default' | 'blue';
+  /** 'pill' renders the website's gold pill "View options" button. */
+  variant?: 'default' | 'pill';
 }
 
 export function PrimaryButton({ title, onPress, disabled, loading, variant }: ButtonProps) {
@@ -242,7 +239,8 @@ export function PrimaryButton({ title, onPress, disabled, loading, variant }: Bu
     <TouchableOpacity
       style={[
         buttonStyles.primary,
-        variant === 'blue' && buttonStyles.blue,
+        buttonStyles.gold,
+        variant === 'pill' && buttonStyles.pill,
         (disabled || loading) && buttonStyles.primaryDisabled,
       ]}
       onPress={onPress}
