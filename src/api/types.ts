@@ -95,12 +95,10 @@ export interface CreateBookingPayload {
   flight_number?: string;
 }
 
-/** POST /api/bookings/:id/pay request body — same fields as the web. */
+/** POST /api/bookings/:id/pay — Square nonce only, never raw card. */
 export interface PayPayload {
-  card_number: string;
-  card_exp: string;
-  card_cvc: string;
-  card_name: string;
+  source_id: string;
+  save_card?: boolean;
 }
 
 /**

@@ -17,6 +17,8 @@
  */
 
 import * as Linking from 'expo-linking';
+import { SQIPApplePay, SQIPCardEntry, SQIPCore, ApplePayNonceSuccessState } from 'react-native-square-in-app-payments';
+import { API_BASE_URL } from '../../config/appConfig';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
@@ -46,7 +48,6 @@ import {
   colors,
   DangerButton,
   ErrorText,
-  Field,
   GhostButton,
   GoldButton,
   LoadingRow,
@@ -79,12 +80,9 @@ export default function RideScreen() {
   const [error, setError] = useState('');
   const [paid, setPaid] = useState(false);
 
-  const [cardName, setCardName] = useState('');
-  const [cardNumber, setCardNumber] = useState('');
-  const [cardExp, setCardExp] = useState('');
-  const [cardCvc, setCardCvc] = useState('');
   const [paying, setPaying] = useState(false);
   const [payError, setPayError] = useState('');
+  const [applePayReady, setApplePayReady] = useState(false);
 
   const [cancelNote, setCancelNote] = useState('');
   const [cancelling, setCancelling] = useState(false);
@@ -155,25 +153,65 @@ export default function RideScreen() {
     };
   }, [chatVisible, bookingId, phone]);
 
+  async function squareConfig() {
+    const res = await fetch(`${API_BASE_URL}/api/payments/config`);
+    const cfg = await res.json();
+    if (cfg.provider !== 'square' || !cfg.application_id) throw new Error('Payment is not available right now. Please try again.');
+    SQIPCore.setSquareApplicationId(cfg.application_id);
+    return cfg;
+  }
+
+  useEffect(() => {
+    if (Platform.OS !== 'ios') return;
+    (async () => {
+      try {
+        await squareConfig();
+        SQIPApplePay.initializeApplePay('merchant.com.noelchauffer.customer');
+        setApplePayReady(await SQIPApplePay.canUseApplePay());
+      } catch { setApplePayReady(false); }
+    })();
+  }, []);
+
+  async function payWithNonce(nonce?: string) {
+    if (!nonce) throw new Error('Payment could not be completed. Please try again.');
+    await payBooking(bookingId, { source_id: nonce, save_card: true });
+    setPaid(true);
+    await refresh();
+  }
+
   async function handlePay() {
-    if (!cardName.trim() || !cardNumber.trim() || !cardExp.trim() || !cardCvc.trim()) {
-      setPayError('Please fill in all card fields.');
-      return;
-    }
-    setPayError('');
-    setPaying(true);
+    setPayError(''); setPaying(true);
     try {
-      await payBooking(bookingId, {
-        card_number: cardNumber.replace(/[\s-]+/g, ''),
-        card_exp: cardExp.trim(),
-        card_cvc: cardCvc.trim(),
-        card_name: cardName.trim(),
-      });
-      setPaid(true);
-      await refresh();
+      await squareConfig();
+      SQIPCardEntry.startCardEntryFlow(true, async (cardDetails) => {
+        try { await payWithNonce(cardDetails.nonce); return { success: true }; }
+        catch (err) { const m = err instanceof ApiError ? err.message : 'Payment could not be completed. Please try again.'; setPayError(m); return { success: false, errorMessage: m }; }
+        finally { setPaying(false); }
+      }, () => setPaying(false));
     } catch (err) {
-      setPayError(err instanceof ApiError ? err.message : 'Payment could not be completed. Please try again.');
-    } finally {
+      setPayError(err instanceof Error ? err.message : 'Payment could not be completed. Please try again.');
+      setPaying(false);
+    }
+  }
+
+  async function handleApplePay() {
+    if (!booking) return;
+    setPayError(''); setPaying(true);
+    try {
+      await squareConfig();
+      SQIPApplePay.initializeApplePay('merchant.com.noelchauffer.customer');
+      await SQIPApplePay.requestApplePayNonce(
+        { price: String(booking.total), summaryLabel: 'Noel Chauffer', countryCode: 'US', currencyCode: 'USD' },
+        async (cardDetails) => {
+          try { await payWithNonce(cardDetails.nonce); return { state: ApplePayNonceSuccessState.Succeeded }; }
+          catch (err) { const m = err instanceof ApiError ? err.message : 'Payment could not be completed. Please try again.'; setPayError(m); return { state: ApplePayNonceSuccessState.Failure, errorMessage: m }; }
+          finally { setPaying(false); }
+        },
+        (error) => { setPayError(error.message || 'Apple Pay could not be completed.'); setPaying(false); },
+        () => setPaying(false),
+      );
+    } catch (err) {
+      setPayError(err instanceof Error ? err.message : 'Apple Pay could not be completed.');
       setPaying(false);
     }
   }
@@ -286,31 +324,12 @@ export default function RideScreen() {
             Please pay by card below — your chauffeur will be assigned right after payment.
           </Text>
           <View>
-            <View style={rideStyles.testBanner}>
-              <Text style={rideStyles.testBannerText}>
-                TEST MODE — no real charge. This payment form is in test mode. No real payment will
-                be taken from your card.
-              </Text>
-            </View>
-            <Field label="Name on card" value={cardName} onChangeText={setCardName} placeholder="Name on card" autoCapitalize="words" />
-            <Field
-              label="Card number"
-              value={cardNumber}
-              onChangeText={setCardNumber}
-              placeholder="4242 4242 4242 4242"
-              keyboardType="number-pad"
-              autoCorrect={false}
-            />
-            <View style={styles.row}>
-              <View style={styles.half}>
-                <Field label="Expiry" value={cardExp} onChangeText={setCardExp} placeholder="MM/YY" keyboardType="number-pad" autoCorrect={false} />
-              </View>
-              <View style={styles.half}>
-                <Field label="CVC" value={cardCvc} onChangeText={setCardCvc} placeholder="CVC" keyboardType="number-pad" autoCorrect={false} />
-              </View>
-            </View>
+            <Text style={styles.sub}>Pay securely with Square. Your card is held when you book and charged after your ride. Card details go directly to Square.</Text>
+            {applePayReady ? (
+              <PrimaryButton title="Pay with Apple Pay" onPress={() => void handleApplePay()} loading={paying} disabled={paying} />
+            ) : null}
             <PrimaryButton
-              title={paying ? 'Processing (test mode)…' : `Pay ${money(booking.total)}`}
+              title={paying ? 'Processing…' : `Pay by card ${money(booking.total)}`}
               onPress={() => void handlePay()}
               loading={paying}
               disabled={paying}

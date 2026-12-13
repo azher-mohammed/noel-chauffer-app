@@ -15,7 +15,7 @@
     },
     "icon": "./assets/icon.png",
     "ios": {
-      "buildNumber": "17",
+      "buildNumber": "18",
       "bundleIdentifier": "com.noelchauffer.customer",
       "supportsTablet": true,
       "infoPlist": {
@@ -35,7 +35,16 @@
           "resizeMode": "contain"
         }
       ],
-      "@preeternal/react-native-cookie-manager"
+      "@preeternal/react-native-cookie-manager",
+      "react-native-square-in-app-payments",
+      [
+        "expo-build-properties",
+        {
+          "ios": {
+            "deploymentTarget": "17.1"
+          }
+        }
+      ]
     ],
     "scheme": "noelchauffer",
     "slug": "noel-chauffer",
