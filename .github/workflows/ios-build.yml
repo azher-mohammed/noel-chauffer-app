@@ -101,4 +101,5 @@ jobs:
         run: |
           mkdir -p ~/.appstoreconnect/private_keys
           printf '%s' "$ASC_KEY" > ~/.appstoreconnect/private_keys/AuthKey_${ASC_API_KEY_ID}.p8
-          xcrun altool --upload-app --file build/ipa/NoelChauffer.ipa --type ios --apple-id 6842351431 --apiKey "$ASC_API_KEY_ID" --apiIssuer "$ASC_API_KEY_ISSUER_ID"
+          unzip -p build/ipa/NoelChauffer.ipa "Payload/*.app/Info.plist" > /tmp/Info.plist; plutil -extract CFBundleVersion raw /tmp/Info.plist; plutil -extract CFBundleIdentifier raw /tmp/Info.plist
+          xcrun altool --upload-app --file build/ipa/NoelChauffer.ipa --type ios --apple-id 6842351431 --bundle-id com.noelchauffer.customer --bundle-version 20 --bundle-short-version-string 1.0.0 --apiKey "$ASC_API_KEY_ID" --apiIssuer "$ASC_API_KEY_ISSUER_ID"
