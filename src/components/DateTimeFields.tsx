@@ -86,6 +86,9 @@ export function DateField({ label, value, placeholder, onChange, dark }: PickerF
             value={parseDate(value) ?? new Date()}
             mode="date"
             display={Platform.OS === 'ios' ? 'spinner' : 'default'}
+            // US month/day/year wheel order on every device, whatever
+            // the phone's own locale is (owner rule: MM/DD/YYYY).
+            locale="en-US"
             minimumDate={today}
             onChange={handleChange}
           />
@@ -146,6 +149,7 @@ export function TimeField({ label, value, placeholder, onChange, dark }: PickerF
             // the device setting; iOS follows locale). The value sent to
             // the server stays HH:MM 24-hour — only the display changes.
             is24Hour={false}
+            locale="en-US"
             onChange={handleChange}
           />
           {Platform.OS === 'ios' ? (

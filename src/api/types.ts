@@ -58,6 +58,9 @@ export interface Booking {
   dropoff: string;
   date: string;
   time: string;
+  /** Round trip only, when the server sends them (YYYY-MM-DD + HH:MM). */
+  return_date?: string | null;
+  return_time?: string | null;
   ride_type: RideType;
   hours: number | null;
   vehicle_class: VehicleClass | null;
@@ -155,6 +158,8 @@ export interface HistoryItem {
   dropoff: string;
   date: string;
   time: string;
+  return_date?: string | null;
+  return_time?: string | null;
   status: string;
   total: number | null;
 }

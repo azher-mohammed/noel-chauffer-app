@@ -35,10 +35,24 @@ export function rideLabel(booking: Booking | null | undefined): string {
   return `${booking.pickup || ''}  →  ${booking.dropoff || ''}`;
 }
 
+function pad2(n: number): string {
+  return String(n).padStart(2, '0');
+}
+
+/**
+ * Any date the API may send -> "MM/DD/YYYY" for display (owner rule:
+ * US dates everywhere). Handles "YYYY-MM-DD", ISO datetimes, and an
+ * already-US "M/D/YYYY" (re-padded). Values sent to the server stay
+ * YYYY-MM-DD; only what the customer sees changes.
+ */
 export function displayDate(value: string | null | undefined): string {
   if (!value) return '';
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
-  return m ? `${m[2]}/${m[3]}/${m[1]}` : value;
+  const text = value.trim();
+  const iso = /^(\d{4})-(\d{1,2})-(\d{1,2})/.exec(text);
+  if (iso) return `${pad2(Number(iso[2]))}/${pad2(Number(iso[3]))}/${iso[1]}`;
+  const us = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(text);
+  if (us) return `${pad2(Number(us[1]))}/${pad2(Number(us[2]))}/${us[3]}`;
+  return text;
 }
 
 export function whenLabel(booking: Booking | null | undefined): string {
@@ -46,17 +60,31 @@ export function whenLabel(booking: Booking | null | undefined): string {
   const parts: string[] = [];
   if (booking.date) parts.push(displayDate(booking.date));
   if (booking.time) parts.push(displayTime(booking.time));
+  // Round trip: show the return leg too, same US format, when the
+  // server sends it.
+  if (booking.return_date || booking.return_time) {
+    const ret: string[] = [];
+    if (booking.return_date) ret.push(displayDate(booking.return_date));
+    if (booking.return_time) ret.push(displayTime(booking.return_time));
+    if (ret.length) parts.push(`Return ${ret.join(' · ')}`);
+  }
   return parts.join(' · ');
 }
 
-/** "19:00" (API 24-hour) -> "7:00 PM" for display. Values sent to the
- *  server stay HH:MM 24-hour; only what the customer sees changes.
- *  Anything that is not HH:MM passes through unchanged. */
+/** "19:00" (API 24-hour) -> "7:00 PM" for display (owner rule: AM/PM
+ *  everywhere). Also handles "7:00", "19:00:00", ISO datetimes, and a
+ *  value already carrying AM/PM. Values sent to the server stay HH:MM
+ *  24-hour; only what the customer sees changes. */
 export function displayTime(value: string | null | undefined): string {
   if (!value) return '';
-  const match = /^(\d{2}):(\d{2})$/.exec(value);
-  if (!match) return value;
-  const hours = Number(match[1]);
+  const text = value.trim();
+  const match = /(?:^|[T ])(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?$/.exec(text);
+  if (!match) return text;
+  let hours = Number(match[1]);
+  const suffix = match[3]?.toUpperCase();
+  if (suffix === 'PM' && hours < 12) hours += 12;
+  if (suffix === 'AM' && hours === 12) hours = 0;
+  if (hours > 23) return text;
   const period = hours >= 12 ? 'PM' : 'AM';
   const hour12 = hours % 12 === 0 ? 12 : hours % 12;
   return `${hour12}:${match[2]} ${period}`;

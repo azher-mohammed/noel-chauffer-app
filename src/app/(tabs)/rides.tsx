@@ -87,6 +87,9 @@ export default function RidesScreen() {
                 <Text style={historyStyles.meta}>
                   {displayDate(ride.date)}
                   {ride.time ? ` · ${displayTime(ride.time)}` : ''}
+                  {ride.return_date
+                    ? ` · Return ${displayDate(ride.return_date)}${ride.return_time ? ` · ${displayTime(ride.return_time)}` : ''}`
+                    : ''}
                 </Text>
                 <View style={historyStyles.footer}>
                   <Text style={historyStyles.status}>{statusLabel(ride.status)}</Text>
