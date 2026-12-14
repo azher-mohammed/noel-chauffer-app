@@ -77,7 +77,7 @@ export function PlaceField({
     const next = new AbortController();
     controller.current = next;
     try {
-      const results = await searchPlaces(query, 5, next.signal);
+      const results = await searchPlaces(query, 10, next.signal);
       if (mySeq !== seq.current) return;
       if (results.length === 0) {
         closeList();
@@ -91,8 +91,24 @@ export function PlaceField({
     }
   }
 
-  function choose(item: PlaceSuggestion) {
+  async function choose(item: PlaceSuggestion) {
     onPick(item);
+    // Tapping an airport (e.g. JFK) shows its terminals to pick from.
+    const code = /\b(JFK|LGA|EWR)\b/.exec(item.display_name)?.[1]
+      ?? (/Kennedy/.test(item.display_name) ? 'JFK'
+        : /LaGuardia/.test(item.display_name) ? 'LGA'
+        : /Newark/.test(item.display_name) ? 'EWR' : null);
+    if (item.airport && code) {
+      try {
+        const results = await searchPlaces(`${code} Terminal`, 10);
+        const terminals = results.filter((r) => /terminal/i.test(r.display_name));
+        if (terminals.length > 0) {
+          setSuggestions(terminals);
+          setOpen(true);
+          return;
+        }
+      } catch { /* keep the airport pick */ }
+    }
     closeList();
   }
 
@@ -122,7 +138,7 @@ export function PlaceField({
               <TouchableOpacity
                 key={`${item.display_name}|${item.lat}|${item.lon}`}
                 style={listStyles.row}
-                onPress={() => choose(item)}
+                onPress={() => void choose(item)}
                 accessibilityRole="button">
                 <Text style={listStyles.main}>{main}</Text>
                 {detail ? <Text style={listStyles.detail}>{detail}</Text> : null}
