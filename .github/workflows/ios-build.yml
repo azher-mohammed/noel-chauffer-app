@@ -167,4 +167,10 @@ jobs:
           BUNDLE_VERSION=$(plutil -extract CFBundleVersion raw /tmp/Info.plist)
           BUNDLE_SHORT_VERSION=$(plutil -extract CFBundleShortVersionString raw /tmp/Info.plist)
           echo "Uploading bundle $(plutil -extract CFBundleIdentifier raw /tmp/Info.plist) version $BUNDLE_SHORT_VERSION ($BUNDLE_VERSION)"
-          xcrun altool --upload-app --file build/ipa/NoelChauffer.ipa --type ios --apple-id 6842351431 --bundle-id com.noelchauffer.customer --bundle-version "$BUNDLE_VERSION" --bundle-short-version-string "$BUNDLE_SHORT_VERSION" --apiKey "$ASC_API_KEY_ID" --apiIssuer "$ASC_API_KEY_ISSUER_ID"
+          # altool exits 0 even when the upload is rejected (build 21 was
+          # rejected as duplicate "20" yet the run showed success), so
+          # fail the step explicitly if its output contains an ERROR.
+          set -o pipefail
+          xcrun altool --upload-app --file build/ipa/NoelChauffer.ipa --type ios --apple-id 6842351431 --bundle-id com.noelchauffer.customer --bundle-version "$BUNDLE_VERSION" --bundle-short-version-string "$BUNDLE_SHORT_VERSION" --apiKey "$ASC_API_KEY_ID" --apiIssuer "$ASC_API_KEY_ISSUER_ID" 2>&1 | tee /tmp/altool.log
+          if grep -q "ERROR:" /tmp/altool.log; then echo "altool upload FAILED"; exit 1; fi
+          echo "altool upload OK"
