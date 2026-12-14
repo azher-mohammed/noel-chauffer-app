@@ -47,6 +47,12 @@ export default function BookScreen() {
   const [hours, setHours] = useState('2');
   const [returnDate, setReturnDate] = useState('');
   const [returnTime, setReturnTime] = useState('');
+  const [returnPickup, setReturnPickup] = useState('');
+  const [returnDropoff, setReturnDropoff] = useState('');
+  const [returnPickupPlace, setReturnPickupPlace] = useState<PlaceSuggestion | null>(null);
+  const [returnDropoffPlace, setReturnDropoffPlace] = useState<PlaceSuggestion | null>(null);
+  const returnPickupManual = useRef(false);
+  const returnDropoffManual = useRef(false);
   const [referralCode, setReferralCode] = useState('');
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -63,6 +69,19 @@ export default function BookScreen() {
       setEmail((current) => current || saved.email);
     });
   }, []);
+
+  // Round trip: return addresses auto-swap (return pickup = drop-off,
+  // return destination = pickup) until the customer edits them manually.
+  useEffect(() => {
+    if (!returnPickupManual.current) {
+      setReturnPickup(dropoff);
+      setReturnPickupPlace(dropoffPlace);
+    }
+    if (!returnDropoffManual.current) {
+      setReturnDropoff(pickup);
+      setReturnDropoffPlace(pickupPlace);
+    }
+  }, [pickup, dropoff, pickupPlace, dropoffPlace]);
 
   // Return trip: swapped addresses, empty date/time/referral (web parity).
   useFocusEffect(
@@ -107,6 +126,8 @@ export default function BookScreen() {
       if (rideType === 'round_trip') {
         payload.return_date = returnDate;
         payload.return_time = returnTime;
+        payload.return_pickup = returnPickup.trim() || dropoff.trim();
+        payload.return_dropoff = returnDropoff.trim() || pickup.trim();
       }
     } else {
       payload.hours = Number(hours) || 2;
@@ -118,6 +139,14 @@ export default function BookScreen() {
     if (rideType !== 'hourly' && dropoffPlace) {
       payload.dropoff_lat = dropoffPlace.lat;
       payload.dropoff_lng = dropoffPlace.lon;
+    }
+    if (rideType === 'round_trip' && returnPickupPlace) {
+      payload.return_pickup_lat = returnPickupPlace.lat;
+      payload.return_pickup_lng = returnPickupPlace.lon;
+    }
+    if (rideType === 'round_trip' && returnDropoffPlace) {
+      payload.return_dropoff_lat = returnDropoffPlace.lat;
+      payload.return_dropoff_lng = returnDropoffPlace.lon;
     }
     return payload;
   }
@@ -133,6 +162,10 @@ export default function BookScreen() {
       return;
     }
     if (rideType === 'round_trip') {
+      if (!returnPickup.trim() || !returnDropoff.trim()) {
+        setError('Please enter your return pickup and return destination.');
+        return;
+      }
       if (!returnDate || !returnTime) {
         setError('Please choose your return date and return pickup time.');
         return;
@@ -260,6 +293,24 @@ export default function BookScreen() {
       <TimeField dark label="PICKUP TIME" value={time} placeholder="Select a time" onChange={setTime} />
       {rideType === 'round_trip' ? (
         <>
+          <PlaceField
+            dark
+            label="RETURN PICKUP ADDRESS"
+            value={returnPickup}
+            placeholder="Where from on the way back?"
+            onChangeText={(v) => { returnPickupManual.current = true; setReturnPickup(v); }}
+            onPick={(place) => { returnPickupManual.current = true; setReturnPickup(place.display_name); setReturnPickupPlace(place); }}
+            onClearStored={() => setReturnPickupPlace(null)}
+          />
+          <PlaceField
+            dark
+            label="RETURN DESTINATION"
+            value={returnDropoff}
+            placeholder="Where to on the way back?"
+            onChangeText={(v) => { returnDropoffManual.current = true; setReturnDropoff(v); }}
+            onPick={(place) => { returnDropoffManual.current = true; setReturnDropoff(place.display_name); setReturnDropoffPlace(place); }}
+            onClearStored={() => setReturnDropoffPlace(null)}
+          />
           <DateField dark label="RETURN DATE" value={returnDate} placeholder="Select a date" onChange={setReturnDate} />
           <TimeField dark label="RETURN PICKUP TIME" value={returnTime} placeholder="Select a time" onChange={setReturnTime} />
         </>

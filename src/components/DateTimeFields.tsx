@@ -10,7 +10,7 @@ import DateTimePicker, { DateTimePickerEvent } from '@react-native-community/dat
 import React, { useState } from 'react';
 import { Platform, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { displayTime } from '../lib/format';
+import { displayDate, displayTime } from '../lib/format';
 import { colors, styles } from './ui';
 
 function pad(n: number): string {
@@ -77,7 +77,7 @@ export function DateField({ label, value, placeholder, onChange, dark }: PickerF
                 ? pickerStyles.placeholderDark
                 : pickerStyles.placeholder
           }>
-          {value || placeholder}
+          {value ? displayDate(value) : placeholder}
         </Text>
       </TouchableOpacity>
       {show ? (

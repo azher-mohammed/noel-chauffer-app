@@ -35,10 +35,16 @@ export function rideLabel(booking: Booking | null | undefined): string {
   return `${booking.pickup || ''}  →  ${booking.dropoff || ''}`;
 }
 
+export function displayDate(value: string | null | undefined): string {
+  if (!value) return '';
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(value);
+  return m ? `${m[2]}/${m[3]}/${m[1]}` : value;
+}
+
 export function whenLabel(booking: Booking | null | undefined): string {
   if (!booking) return '';
   const parts: string[] = [];
-  if (booking.date) parts.push(booking.date);
+  if (booking.date) parts.push(displayDate(booking.date));
   if (booking.time) parts.push(displayTime(booking.time));
   return parts.join(' · ');
 }

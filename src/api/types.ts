@@ -88,6 +88,12 @@ export interface CreateBookingPayload {
   /** Round trip only: return pickup date (YYYY-MM-DD) + time (HH:MM). */
   return_date?: string;
   return_time?: string;
+  return_pickup?: string;
+  return_dropoff?: string;
+  return_pickup_lat?: number;
+  return_pickup_lng?: number;
+  return_dropoff_lat?: number;
+  return_dropoff_lng?: number;
   pickup_lat?: number;
   pickup_lng?: number;
   dropoff_lat?: number;

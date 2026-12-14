@@ -12,7 +12,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { getHistory } from '../../api/client';
 import { ApiError, HistoryItem } from '../../api/types';
 import { colors, ErrorText, Field, LoadingRow, PrimaryButton, styles } from '../../components/ui';
-import { displayTime, money, statusLabel } from '../../lib/format';
+import { displayDate, displayTime, money, statusLabel } from '../../lib/format';
 import { loadContact } from '../../lib/storage';
 
 export default function RidesScreen() {
@@ -85,7 +85,7 @@ export default function RidesScreen() {
                   {ride.dropoff ? `  →  ${ride.dropoff}` : ''}
                 </Text>
                 <Text style={historyStyles.meta}>
-                  {ride.date}
+                  {displayDate(ride.date)}
                   {ride.time ? ` · ${displayTime(ride.time)}` : ''}
                 </Text>
                 <View style={historyStyles.footer}>
