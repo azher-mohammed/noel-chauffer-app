@@ -15,11 +15,16 @@
     },
     "icon": "./assets/icon.png",
     "ios": {
-      "buildNumber": "21",
+      "buildNumber": "22",
       "bundleIdentifier": "com.noelchauffer.customer",
       "supportsTablet": true,
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
+      },
+      "entitlements": {
+        "com.apple.developer.in-app-payments": [
+          "merchant.com.noelchauffer.customer"
+        ]
       }
     },
     "name": "Noel Chauffer",
