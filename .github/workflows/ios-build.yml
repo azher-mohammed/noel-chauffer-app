@@ -122,39 +122,52 @@ jobs:
           sudo xcode-select -s "$(ls -d /Applications/Xcode_26*.app | sort -V | tail -n 1)"
           xcodebuild -version
           swift --version
+      # Automatic signing + -allowProvisioningUpdates with the ASC key:
+      # Xcode itself associates the Apple Pay merchant ID with the App ID
+      # (the ASC API cannot, and a manually fetched profile therefore
+      # fails archive with an in-app-payments entitlement mismatch).
       - name: Archive
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
         run: |
           xcodebuild -workspace ios/NoelChauffer.xcworkspace \
             -scheme NoelChauffer \
             -configuration Release \
             -archivePath build/NoelChauffer.xcarchive \
-            CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_STYLE=Automatic \
             DEVELOPMENT_TEAM=GY576SF6Z2 \
-            PROVISIONING_PROFILE=$PROFILE_UUID \
-            CODE_SIGN_IDENTITY="iPhone Distribution" \
             SWIFT_VERSION=5.0 \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath $RUNNER_TEMP/asc_key.p8 \
+            -authenticationKeyID $ASC_API_KEY_ID \
+            -authenticationKeyIssuerID $ASC_API_KEY_ISSUER_ID \
             archive
 
       - name: Export IPA
+        env:
+          ASC_API_KEY_ID: ${{ secrets.ASC_API_KEY_ID }}
+          ASC_API_KEY_ISSUER_ID: ${{ secrets.ASC_API_KEY_ISSUER_ID }}
         run: |
-          cat > $RUNNER_TEMP/ExportOptions.plist <<PLIST
+          cat > $RUNNER_TEMP/ExportOptions.plist <<'PLIST'
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0">
           <dict>
             <key>method</key><string>app-store-connect</string>
             <key>teamID</key><string>GY576SF6Z2</string>
-            <key>provisioningProfiles</key>
-            <dict>
-              <key>com.noelchauffer.customer</key><string>$PROFILE_NAME</string>
-            </dict>
+            <key>signingStyle</key><string>automatic</string>
           </dict>
           </plist>
           PLIST
           xcodebuild -exportArchive \
             -archivePath build/NoelChauffer.xcarchive \
             -exportOptionsPlist $RUNNER_TEMP/ExportOptions.plist \
-            -exportPath build/ipa
+            -exportPath build/ipa \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath $RUNNER_TEMP/asc_key.p8 \
+            -authenticationKeyID $ASC_API_KEY_ID \
+            -authenticationKeyIssuerID $ASC_API_KEY_ISSUER_ID
 
       - name: Upload to TestFlight
         env:
