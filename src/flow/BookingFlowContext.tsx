@@ -28,6 +28,9 @@ interface BookingFlowState {
   pendingSides: AirportSides | null;
   flightResolution: FlightResolution | null;
   returnPrefill: ReturnPrefill | null;
+  /** Last created booking's payload, kept so a stale/deleted booking id can be recreated on Continue. */
+  lastPayload: CreateBookingPayload | null;
+  setLastPayload: (payload: CreateBookingPayload) => void;
   setPending: (payload: CreateBookingPayload, sides: AirportSides) => void;
   setFlightResolution: (resolution: FlightResolution) => void;
   clearPending: () => void;
@@ -42,6 +45,8 @@ export function BookingFlowProvider({ children }: { children: React.ReactNode })
   const [pendingSides, setPendingSides] = useState<AirportSides | null>(null);
   const [flightResolution, setFlightResolutionState] = useState<FlightResolution | null>(null);
   const [returnPrefill, setReturnPrefillState] = useState<ReturnPrefill | null>(null);
+  const [lastPayload, setLastPayloadState] = useState<CreateBookingPayload | null>(null);
+  const setLastPayload = useCallback((payload: CreateBookingPayload) => { setLastPayloadState(payload); }, []);
 
   const setPending = useCallback((payload: CreateBookingPayload, sides: AirportSides) => {
     setPendingPayload(payload);
@@ -72,6 +77,8 @@ export function BookingFlowProvider({ children }: { children: React.ReactNode })
       pendingSides,
       flightResolution,
       returnPrefill,
+      lastPayload,
+      setLastPayload,
       setPending,
       setFlightResolution,
       clearPending,
@@ -83,6 +90,8 @@ export function BookingFlowProvider({ children }: { children: React.ReactNode })
       pendingSides,
       flightResolution,
       returnPrefill,
+      lastPayload,
+      setLastPayload,
       setPending,
       setFlightResolution,
       clearPending,

@@ -38,6 +38,7 @@ export default function FlightStepScreen() {
     setError('');
     try {
       const booking = await createBooking(payload);
+      flow.setLastPayload(payload);
       await saveContact({
         name: payload.customer_name,
         phone: payload.phone,

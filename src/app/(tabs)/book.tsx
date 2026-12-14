@@ -196,6 +196,7 @@ export default function BookScreen() {
     setSubmitting(true);
     try {
       const booking = await createBooking(payload);
+      flow.setLastPayload(payload);
       await saveContact({ name: payload.customer_name, phone: payload.phone, email: payload.email });
       flow.clearPending();
       router.push({

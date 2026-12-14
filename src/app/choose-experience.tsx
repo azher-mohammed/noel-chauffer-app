@@ -11,7 +11,8 @@ import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
-import { cancelBooking, getBooking, selectVehicleClass } from '../api/client';
+import { cancelBooking, createBooking, getBooking, selectVehicleClass } from '../api/client';
+import { useBookingFlow } from '../flow/BookingFlowContext';
 import { ApiError, Booking, VehicleClass } from '../api/types';
 import { colors, ErrorText, LoadingRow, PrimaryButton, styles, TextButton } from '../components/ui';
 import { CLASS_LABELS, money, rideLabel, whenLabel } from '../lib/format';
@@ -31,12 +32,24 @@ const CLASS_PHOTOS: Record<VehicleClass, number> = {
 
 export default function ChooseExperienceScreen() {
   const { bookingId, phone } = useLocalSearchParams<{ bookingId: string; phone: string }>();
-  const id = Number(bookingId);
+  const flow = useBookingFlow();
+  const [id, setId] = useState(Number(bookingId));
   const [booking, setBooking] = useState<Booking | null>(null);
   const [selected, setSelected] = useState<VehicleClass>('sedan');
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
+
+  // Stale/deleted booking id (e.g. rides cleared while this screen
+  // was open): recreate the booking from the form payload kept in
+  // flow state instead of dead-ending on "Booking not found."
+  async function recreateBooking(): Promise<Booking | null> {
+    if (!flow.lastPayload) return null;
+    const fresh = await createBooking(flow.lastPayload);
+    setId(fresh.id);
+    setBooking(fresh);
+    return fresh;
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -53,9 +66,19 @@ export default function ChooseExperienceScreen() {
           );
         }
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
         if (cancelled) return;
-        setError(err instanceof ApiError ? err.message : 'Could not load your booking.');
+        if (err instanceof ApiError && err.status === 404) {
+          try {
+            const fresh = await recreateBooking();
+            if (fresh) return;
+          } catch {
+            // Fall through to the original error.
+          }
+        }
+        if (!cancelled) {
+          setError(err instanceof ApiError ? err.message : 'Could not load your booking.');
+        }
       })
       .finally(() => {
         if (!cancelled) setLoading(false);
@@ -70,12 +93,33 @@ export default function ChooseExperienceScreen() {
     setError('');
     setSaving(true);
     try {
+      let activeId = id;
       // One-way: record the chosen class first (409-safe — if the
       // booking already has this class, the server still returns it).
       if (booking.ride_type === 'one_way') {
-        await selectVehicleClass(id, selected);
+        try {
+          await selectVehicleClass(activeId, selected);
+        } catch (err) {
+          // Booking deleted/stale while choosing: recreate it from
+          // the form payload and select the class on the new booking.
+          if (!(err instanceof ApiError) || err.status !== 404) throw err;
+          const fresh = await recreateBooking();
+          if (!fresh) throw err;
+          activeId = fresh.id;
+          await selectVehicleClass(activeId, selected);
+        }
+      } else {
+        // Hourly/round-trip: verify the booking still exists.
+        try {
+          await getBooking(activeId);
+        } catch (err) {
+          if (!(err instanceof ApiError) || err.status !== 404) throw err;
+          const fresh = await recreateBooking();
+          if (!fresh) throw err;
+          activeId = fresh.id;
+        }
       }
-      router.replace({ pathname: '/ride/[id]', params: { id: String(id), phone } });
+      router.replace({ pathname: '/ride/[id]', params: { id: String(activeId), phone } });
     } catch (err) {
       setError(err instanceof ApiError ? err.message : 'That class could not be selected. Please try again.');
     } finally {
