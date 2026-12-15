@@ -341,3 +341,13 @@ export function driverPhotoUrl(bookingId: number, photoPath?: string | null): st
   if (photoPath) return `${API_BASE_URL}${photoPath}`;
   return `${API_BASE_URL}/api/bookings/${encodeURIComponent(bookingId)}/driver-photo`;
 }
+
+/** POST /api/support-chat — ride-aware support assistant. */
+export async function askSupport(text: string): Promise<string> {
+  const body = await request<{ answer?: string }>(
+    '/api/support-chat',
+    postJson({ text }),
+    'Support chat is unavailable right now. Please email info@noelchauffer.com.',
+  );
+  return body.answer ?? 'Happy to help — please email info@noelchauffer.com.';
+}

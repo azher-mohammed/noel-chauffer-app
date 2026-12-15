@@ -7,7 +7,9 @@
 
 import * as Linking from 'expo-linking';
 import React, { useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+
+import { askSupport } from '../../api/client';
 
 import { colors, styles } from '../../components/ui';
 
@@ -56,6 +58,32 @@ const FAQS = [
 
 export default function InfoScreen() {
   const [openFaq, setOpenFaq] = useState<number | null>(null);
+  const [chatInput, setChatInput] = useState('');
+  const [chatLog, setChatLog] = useState<{ who: string; text: string }[]>([
+    {
+      who: 'bot',
+      text: 'Hello, and welcome to Noel Chauffer. Ask me about your ride — give me your booking number (NC-123456) and I can tell you where your chauffeur is and your pickup time.',
+    },
+  ]);
+  const [chatBusy, setChatBusy] = useState(false);
+  async function sendChat() {
+    const q = chatInput.trim();
+    if (!q || chatBusy) return;
+    setChatInput('');
+    setChatLog((log) => [...log, { who: 'user', text: q }]);
+    setChatBusy(true);
+    try {
+      const answer = await askSupport(q);
+      setChatLog((log) => [...log, { who: 'bot', text: answer }]);
+    } catch {
+      setChatLog((log) => [
+        ...log,
+        { who: 'bot', text: 'Support chat is unavailable right now. Please email info@noelchauffer.com.' },
+      ]);
+    } finally {
+      setChatBusy(false);
+    }
+  }
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={styles.scrollContent}>
@@ -110,6 +138,27 @@ export default function InfoScreen() {
         single total, pay by card, and a professional chauffeur arrives in a premium car — on
         time, every time.
       </Text>
+
+      <Text style={styles.sectionTitle}>Chat with us</Text>
+      <View style={infoStyles.chatBox}>
+        {chatLog.map((m, i) => (
+          <Text key={i} style={m.who === 'user' ? infoStyles.chatUser : infoStyles.chatBot}>
+            {m.text}
+          </Text>
+        ))}
+        <TextInput
+          style={infoStyles.chatInput}
+          value={chatInput}
+          onChangeText={setChatInput}
+          placeholder="Ask about your ride, e.g. Where is my driver? NC-123456"
+          placeholderTextColor={colors.grey}
+          onSubmitEditing={() => void sendChat()}
+          returnKeyType="send"
+        />
+        <TouchableOpacity style={infoStyles.chatSend} onPress={() => void sendChat()} accessibilityRole="button">
+          <Text style={infoStyles.chatSendText}>{chatBusy ? 'Sending…' : 'Send'}</Text>
+        </TouchableOpacity>
+      </View>
 
       <Text style={styles.sectionTitle}>Contacts</Text>
       <Text style={infoStyles.policyBody}>
@@ -171,6 +220,40 @@ const infoStyles = StyleSheet.create({
     lineHeight: 20,
     marginTop: 6,
   },
+  chatBox: {
+    backgroundColor: colors.paper,
+    borderWidth: 1,
+    borderColor: colors.line,
+    borderRadius: 3,
+    padding: 14,
+    marginBottom: 12,
+  },
+  chatBot: { fontSize: 14, color: colors.ink, lineHeight: 20, marginBottom: 10 },
+  chatUser: {
+    fontSize: 14,
+    color: colors.black,
+    fontWeight: '600',
+    lineHeight: 20,
+    marginBottom: 10,
+    textAlign: 'right',
+  },
+  chatInput: {
+    borderWidth: 1,
+    borderColor: colors.fieldBorder,
+    borderRadius: 3,
+    padding: 10,
+    fontSize: 14,
+    color: colors.ink,
+    backgroundColor: colors.white,
+    marginBottom: 10,
+  },
+  chatSend: {
+    backgroundColor: colors.gold,
+    borderRadius: 3,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  chatSendText: { fontSize: 15, fontWeight: '700', color: colors.black },
   email: {
     fontSize: 15,
     fontWeight: '600',
