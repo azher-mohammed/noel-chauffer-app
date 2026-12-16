@@ -161,11 +161,15 @@ export const styles = StyleSheet.create({
 const buttonStyles = StyleSheet.create({
   primary: {
     width: '100%',
+    // Fixed height so paired buttons (e.g. Apple Pay / Pay by card on
+    // the payment screen) are exactly the same shape and size,
+    // whatever their label or loading spinner (owner 2026-12-15).
+    height: 52,
     backgroundColor: colors.black,
     borderRadius: 3,
-    paddingVertical: 14,
     paddingHorizontal: 16,
     alignItems: 'center',
+    justifyContent: 'center',
     marginTop: 6,
   },
   primaryDisabled: {
