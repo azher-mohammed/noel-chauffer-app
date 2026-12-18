@@ -33,3 +33,54 @@ def status():
         print(name,"reviewSubs",st,[(x["id"],x["attributes"].get("state"),x["attributes"].get("platform")) for x in d.get("data",[])])
 mode=sys.argv[1]
 if mode=="status": status()
+
+def get_build(aid,num):
+    st,d=req("GET",f"/v1/builds?filter[app]={aid}&filter[version]={num}&limit=1")
+    return d["data"][0] if d.get("data") else None
+def get_version(aid,vs):
+    st,d=req("GET",f"/v1/apps/{aid}/appStoreVersions?filter[versionString]={vs}&limit=1")
+    return d["data"][0] if d.get("data") else None
+def submit_version(aid,vid):
+    # create review submission, add item, submit
+    st,d=req("POST","/v1/reviewSubmissions",{"data":{"type":"reviewSubmissions","attributes":{"platform":"IOS"},"relationships":{"app":{"data":{"type":"apps","id":aid}}}}})
+    print("createSub",st,json.dumps(d)[:500])
+    if st>=300: return
+    sid=d["data"]["id"]
+    st,d=req("POST","/v1/reviewSubmissionItems",{"data":{"type":"reviewSubmissionItems","relationships":{"reviewSubmission":{"data":{"type":"reviewSubmissions","id":sid}},"appStoreVersion":{"data":{"type":"appStoreVersions","id":vid}}}}})
+    print("addItem",st,json.dumps(d)[:500])
+    st,d=req("PATCH",f"/v1/reviewSubmissions/{sid}",{"data":{"type":"reviewSubmissions","id":sid,"attributes":{"submitted":True}}})
+    print("submit",st,json.dumps(d)[:800])
+if mode=="customer":
+    aid=APPS["customer"]; v=get_version(aid,"1.0"); print("ver",v["id"],v["attributes"])
+    b=get_build(aid,"27"); print("build27",b["id"],b["attributes"]["processingState"])
+    # cancel waiting submission
+    st,d=req("GET",f"/v1/apps/{aid}/reviewSubmissions?filter[state]=WAITING_FOR_REVIEW&limit=5")
+    for s in d.get("data",[]):
+        st2,d2=req("PATCH",f"/v1/reviewSubmissions/{s['id']}",{"data":{"type":"reviewSubmissions","id":s["id"],"attributes":{"canceled":True}}})
+        print("cancel",s["id"],st2,json.dumps(d2)[:400])
+    import time as t; t.sleep(5)
+    st,d=req("PATCH",f"/v1/appStoreVersions/{v['id']}/relationships/build",{"data":{"type":"builds","id":b["id"]}})
+    print("attach27",st,json.dumps(d)[:400])
+    st,d=req("PATCH",f"/v1/appStoreVersions/{v['id']}",{"data":{"type":"appStoreVersions","id":v["id"],"attributes":{"releaseType":"AFTER_APPROVAL"}}})
+    print("releaseType",st)
+    submit_version(aid,v["id"]); status()
+if mode=="driver_create":
+    aid=APPS["driver"]; v=get_version(aid,"1.0.2")
+    if not v:
+        st,d=req("POST","/v1/appStoreVersions",{"data":{"type":"appStoreVersions","attributes":{"platform":"IOS","versionString":"1.0.2","releaseType":"AFTER_APPROVAL"},"relationships":{"app":{"data":{"type":"apps","id":aid}}}}})
+        print("createVer",st,json.dumps(d)[:600]); v=d.get("data")
+    if v:
+        print("ver102",v["id"],v["attributes"])
+        st,d=req("GET",f"/v1/appStoreVersions/{v['id']}/appStoreVersionLocalizations")
+        print("locs",st,[(x["id"],x["attributes"].get("locale")) for x in d.get("data",[])])
+        for x in d.get("data",[]):
+            st2,d2=req("PATCH",f"/v1/appStoreVersionLocalizations/{x['id']}",{"data":{"type":"appStoreVersionLocalizations","id":x["id"],"attributes":{"whatsNew":"Bug fixes and improvements. The app now opens directly to Home."}}})
+            print("whatsNew",x["attributes"].get("locale"),st2)
+if mode=="driver_submit":
+    aid=APPS["driver"]; v=get_version(aid,"1.0.2"); b=get_build(aid,"39")
+    print("ver",v and v["id"],v and v["attributes"]); print("build39",b and b["id"],b and b["attributes"]["processingState"])
+    if v and b and b["attributes"]["processingState"]=="VALID":
+        st,d=req("PATCH",f"/v1/appStoreVersions/{v['id']}/relationships/build",{"data":{"type":"builds","id":b["id"]}})
+        print("attach39",st,json.dumps(d)[:400])
+        submit_version(aid,v["id"])
+    status()
