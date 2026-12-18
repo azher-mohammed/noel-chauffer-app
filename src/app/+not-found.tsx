@@ -1,20 +1,11 @@
 /**
- * Fallback screen for unknown routes.
+ * Unknown routes never show a "not found" page (owner order
+ * 2026-12-18) — go straight to the booking tab.
  */
 
-import { Link } from 'expo-router';
+import { Redirect } from 'expo-router';
 import React from 'react';
-import { Text, View } from 'react-native';
-
-import { styles } from '../components/ui';
 
 export default function NotFound() {
-  return (
-    <View style={[styles.screen, { padding: 24, justifyContent: 'center' }]}>
-      <Text style={styles.cardTitle}>This page could not be found.</Text>
-      <Link href="/(tabs)/book" style={{ color: '#0b0b0c', fontSize: 16, marginTop: 12 }}>
-        Go back to booking
-      </Link>
-    </View>
-  );
+  return <Redirect href="/(tabs)/book" />;
 }
