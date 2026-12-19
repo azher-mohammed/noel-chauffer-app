@@ -35,8 +35,10 @@ mode=sys.argv[1]
 if mode=="status": status()
 
 def get_build(aid,num):
-    st,d=req("GET",f"/v1/builds?filter[app]={aid}&filter[version]={num}&limit=1")
-    return d["data"][0] if d.get("data") else None
+    st,d=req("GET",f"/v1/builds?filter[app]={aid}&sort=-uploadedDate&limit=20")
+    for x in d.get("data",[]):
+        if x["attributes"].get("version")==num: return x
+    return None
 def get_version(aid,vs):
     st,d=req("GET",f"/v1/apps/{aid}/appStoreVersions?filter[versionString]={vs}&limit=1")
     return d["data"][0] if d.get("data") else None
