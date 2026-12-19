@@ -42,12 +42,21 @@ def get_version(aid,vs):
     return d["data"][0] if d.get("data") else None
 def submit_version(aid,vid):
     # create review submission, add item, submit
+    st0,d0=req("GET",f"/v1/apps/{aid}/reviewSubmissions?filter[state]=READY_FOR_REVIEW&limit=1")
+    if d0.get("data"):
+        sid=d0["data"][0]["id"]; print("reuseSub",sid)
+        st,d=req("POST","/v1/reviewSubmissionItems",{"data":{"type":"reviewSubmissionItems","relationships":{"reviewSubmission":{"data":{"type":"reviewSubmissions","id":sid}},"appStoreVersion":{"data":{"type":"appStoreVersions","id":vid}}}}})
+        print("addItem",st,json.dumps(d)[:3000])
+        if st<300:
+            st,d=req("PATCH",f"/v1/reviewSubmissions/{sid}",{"data":{"type":"reviewSubmissions","id":sid,"attributes":{"submitted":True}}})
+            print("submit",st,json.dumps(d)[:1000])
+        return
     st,d=req("POST","/v1/reviewSubmissions",{"data":{"type":"reviewSubmissions","attributes":{"platform":"IOS"},"relationships":{"app":{"data":{"type":"apps","id":aid}}}}})
     print("createSub",st,json.dumps(d)[:500])
     if st>=300: return
     sid=d["data"]["id"]
     st,d=req("POST","/v1/reviewSubmissionItems",{"data":{"type":"reviewSubmissionItems","relationships":{"reviewSubmission":{"data":{"type":"reviewSubmissions","id":sid}},"appStoreVersion":{"data":{"type":"appStoreVersions","id":vid}}}}})
-    print("addItem",st,json.dumps(d)[:500])
+    print("addItem",st,json.dumps(d)[:3000])
     st,d=req("PATCH",f"/v1/reviewSubmissions/{sid}",{"data":{"type":"reviewSubmissions","id":sid,"attributes":{"submitted":True}}})
     print("submit",st,json.dumps(d)[:800])
 if mode=="customer":
